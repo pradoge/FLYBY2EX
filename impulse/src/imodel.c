@@ -2,12 +2,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <math.h>
 #include "impulse.h"
 #include "i3dg.h"
 
 #include "irender.h"
 #include "ivrmfile.h"
 #include "iutil.h"
+#include "bistr.h"
 
 
 
@@ -63,7 +65,7 @@ static int BiSrfInsAxs(int ac,char *av[]);
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp==NULL)
 	{
 		return BI_ERR;
@@ -178,7 +180,6 @@ static void BiLoadSrfSetFaceNorm(BIPOINT *nom,int nVt,int *vt,BISRFVERTEX *v)
 {
 	int i;
 	BIPOINT *tmp;
-	long prm,stk;
 
 	tmp=(BIPOINT *)malloc(sizeof(BIPOINT)*nVt); //tmp=(BIPOINT *)BiTempPushMalloc(&prm,&stk,nVt,sizeof(BIPOINT));
 	for(i=0; i<nVt; i++)
@@ -195,7 +196,6 @@ static void BiLoadSrfSetVertexNorm(BIPOINT *nom,BISRF *mdl,int vtId)
 	int i,j,n;
 	BISRFPOLYGON *plg;
 	BIVECTOR pNom,*lst;
-	long prm,stk;
 
 	*nom=BiOrgP;
 	n=0;
@@ -252,7 +252,6 @@ static void BiLoadSrfConstrainTwist(BISRF *mdl)
 static void BiLoadSrfMakeRightTwist(BISRFPOLYGON *plg,BISRFVERTEX *v)
 {
 	int i,sw1,sw2,vtId;
-	long prm,stk;
 	BIPOINT *tmp;
 
 	if(plg->backFaceRemove==BI_OFF)
@@ -334,7 +333,7 @@ static int BiLoadSrfMainLoop(BISRF *mdl)
 	fac=NULL;
 	while(BiGetStringFuncEx(str,255)!=NULL)
 	{
-		strcpy(tmp,str);
+		BiStrCopy(tmp,BI_ARRAY_SIZE(tmp),str);
 
 		BiArguments(&ac,av,127,tmp);
 		if(ac==0 || str[0]=='#')
@@ -537,7 +536,7 @@ static int BiSrfInsPlg(BIFACELIST *(*fac))
 	vtx=NULL;
 	while(BiGetStringFuncEx(str,255)!=NULL)
 	{
-		strcpy(tmp,str);
+		BiStrCopy(tmp,BI_ARRAY_SIZE(tmp),str);
 
 		BiArguments(&ac,av,127,tmp);
 		if(ac==0 || str[0]=='#')
@@ -591,6 +590,9 @@ static int BiSrfInsPlg(BIFACELIST *(*fac))
 				neo->f.normal=nom;
 				neo->f.center=cen;
 				neo->f.bright=bri;
+				neo->f.glowOn=0;
+				neo->f.glowCol=col;
+				neo->f.glowSteps=1;
 
 				neo->next=*fac;
 				*fac=neo;
@@ -1104,7 +1106,84 @@ typedef struct BiSrfPolygLst {
 	BISRFPOLYGON *ptr;
 	BIPOINT cen,nom;
 	real z;
+	BIZPLANE zp;
 } BISRFPOLYGLIST;
+
+int BiZBufferMode=BI_ON;
+void (*BiDrawPolyg2DZProc)(int ns,BIPOINTS *s,BICOLOR *c,BIZPLANE *zp)=NULL;
+static unsigned long BiSrfDrawStamp=0;
+
+/* Newell normal and center of a polygon (view coordinates) */
+static void BiSrfViewPlane(BIPOINT *n,BIPOINT *g,BISRFPOLYGON *ptr,BIPOINT *vtx)
+{
+	int i,k;
+	BIPOINT *p,*q;
+	n->x=0; n->y=0; n->z=0;
+	g->x=0; g->y=0; g->z=0;
+	for(i=0; i<ptr->nVt; i++)
+	{
+		k=(i+1<ptr->nVt ? i+1 : 0);
+		p=&vtx[ptr->vt[i]];
+		q=&vtx[ptr->vt[k]];
+		n->x+=(p->y-q->y)*(p->z+q->z);
+		n->y+=(p->z-q->z)*(p->x+q->x);
+		n->z+=(p->x-q->x)*(p->y+q->y);
+		g->x+=p->x;
+		g->y+=p->y;
+		g->z+=p->z;
+	}
+	if(ptr->nVt>0)
+	{
+		g->x/=(real)ptr->nVt;
+		g->y/=(real)ptr->nVt;
+		g->z/=(real)ptr->nVt;
+	}
+}
+
+/* Depth plane of a polygon as a function of screen position (see BIZPLANE in impulse.h) */
+static void BiSrfMakeZPlane(BIZPLANE *zp,BIPOINT *n,BIPOINT *g,unsigned long stamp)
+{
+	real d,l,D;
+	zp->stamp=stamp;
+	d=n->x*g->x+n->y*g->y+n->z*g->z;
+	l=sqrt(n->x*n->x+n->y*n->y+n->z*n->z);
+	if(BiPrjMode==BIPRJ_ORTHO)
+	{
+		D=BiOrthoDist;
+		if(l<1.0e-12 || BiAbs(n->z)<1.0e-6*l)
+		{
+			zp->a=0; zp->b=0; zp->c=-g->z;
+			return;
+		}
+		zp->a= n->x*D/(BiPrj.magx*n->z);
+		zp->b=-n->y*D/(BiPrj.magy*n->z);
+		zp->c=-d/n->z-zp->a*(real)BiPrj.cx-zp->b*(real)BiPrj.cy;
+	}
+	else
+	{
+		if(l<1.0e-12 || BiAbs(d)<1.0e-7*l*sqrt(g->x*g->x+g->y*g->y+g->z*g->z))
+		{
+			/* seen exactly edge-on: one depth for the whole (line-like) polygon */
+			zp->a=0; zp->b=0; zp->c=1.0/BiLarger(g->z,1.0e-6);
+			return;
+		}
+		zp->a= n->x/(BiPrj.magx*d);
+		zp->b=-n->y/(BiPrj.magy*d);
+		zp->c=(n->z-n->x*(real)BiPrj.cx/BiPrj.magx+n->y*(real)BiPrj.cy/BiPrj.magy)/d;
+	}
+}
+
+static void BiSrfDrawPolyg2D(int ns,BIPOINTS *s,BICOLOR *c,BIZPLANE *zp,int useZ)
+{
+	if(useZ==BI_ON)
+	{
+		(*BiDrawPolyg2DZProc)(ns,s,c,zp);
+	}
+	else
+	{
+		BiDrawPolyg2D(ns,s,c);
+	}
+}
 
 /* Original static-function is frozen at the bottom of the file */
 #define BiDrwSrfAttach(lstOrg,buf,top) \
@@ -1161,6 +1240,39 @@ typedef struct BiSrfPolygLst {
 }
 
 
+/* FLYBY2 exhaust glow flicker: the hotter shade of a glow face, lit the same
+   way as the face's own color. Glows seen from behind are lit to about a third
+   of their brightness, which can round a small shade difference away in the
+   5-bit screen colors; so wherever the hotter shade is hotter, it is drawn at
+   least glowSteps 5-bit steps (8 each in 8 bits) above the face's drawn color.
+   drawn: the face's own color as it is about to be drawn. */
+static unsigned BiSrfGlowChannel(unsigned alt,unsigned drawn,int hotter,int steps)
+{
+	unsigned least;
+	if(hotter!=BI_TRUE)
+	{
+		return alt;
+	}
+	least=(unsigned)BiSmaller((long)(((drawn>>3)+(unsigned)steps)<<3),255L);
+	return (alt>least ? alt : least);
+}
+
+static void BiSrfGlowColor(BICOLOR *dst,BISRFPOLYGON *ptr,const BICOLOR *drawn,int shaded,BIPOINT *cen,BIPOINT *nom)
+{
+	BICOLOR alt;
+	if(shaded==BI_ON)
+	{
+		BiShadColor(&alt,&ptr->glowCol,cen,nom);
+	}
+	else
+	{
+		alt=ptr->glowCol;
+	}
+	dst->g=BiSrfGlowChannel(alt.g,drawn->g,(ptr->glowCol.g>ptr->col.g ? BI_TRUE : BI_FALSE),ptr->glowSteps);
+	dst->r=BiSrfGlowChannel(alt.r,drawn->r,(ptr->glowCol.r>ptr->col.r ? BI_TRUE : BI_FALSE),ptr->glowSteps);
+	dst->b=BiSrfGlowChannel(alt.b,drawn->b,(ptr->glowCol.b>ptr->col.b ? BI_TRUE : BI_FALSE),ptr->glowSteps);
+}
+
 #ifndef BIACCEL3D
 void BiFlushDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 #else
@@ -1173,11 +1285,20 @@ void BiEpsDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 	BIPOINTS *scr,*scrAll;
 	BISRFPOLYGLIST *lst,*buf,*top;
 	BISRFPOLYGON *ptr;
-	BICOLOR *col,shad;
-	real inp;
+	BICOLOR *col,shad,glw;
+	real inp,geo,ln,lg;
+	BIPOINT gn,gc;
+	int useZ;
 #ifndef BIACCEL3D
 	int nClp;
 #endif
+
+	useZ=(BiZBufferMode==BI_ON && BiDrawPolyg2DZProc!=NULL && BiEpsMode==BI_OFF ? BI_ON : BI_OFF);
+	BiSrfDrawStamp++;
+	if(BiSrfDrawStamp==0)
+	{
+		BiSrfDrawStamp=1;
+	}
 
 	/* Prepare */
 	vtx=(BIPOINT *)BiPushTmpStack(&stk,sizeof(BIPOINT)*mdl->nv);
@@ -1204,8 +1325,25 @@ void BiEpsDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 		maxEd=BiLarger(ptr->nVt,maxEd);
 		BiConvLtoG(&cen,&ptr->center,mdlAx);
 		BiRotFastLtoG(&nom,&ptr->normal,&mdlAx->t);
-		inp=BiInnerPoint(&cen,&nom);
-		if(ptr->backFaceRemove==BI_ON && inp>0)
+		inp=(BiPrjMode==BIPRJ_ORTHO ? nom.z : BiInnerPoint(&cen,&nom));
+
+		/* Back-face test from the polygon's own plane (turned to agree with its NOR
+		   normal), so faces whose NOR center/normal is a little off their real plane
+		   are not dropped (or kept) wrongly.  Falls back to the NOR test when the
+		   NOR normal is nearly perpendicular to the polygon. */
+		BiSrfViewPlane(&gn,&gc,ptr,vtx);
+		geo=inp;
+		ln=sqrt(nom.x*nom.x+nom.y*nom.y+nom.z*nom.z);
+		lg=sqrt(gn.x*gn.x+gn.y*gn.y+gn.z*gn.z);
+		if(ptr->backFaceRemove==BI_ON && ln>YSEPS && lg>1.0e-12 && BiAbs(BiInnerPoint(&gn,&nom))>0.2*ln*lg)
+		{
+			if(BiInnerPoint(&gn,&nom)<0)
+			{
+				BiSubPoint(&gn,&BiOrgP,&gn);
+			}
+			geo=(BiPrjMode==BIPRJ_ORTHO ? gn.z : BiInnerPoint(&gc,&gn));
+		}
+		if(ptr->backFaceRemove==BI_ON && geo>0)
 		{
 			/* Back Face Remove */
 			ptr=NULL; /* ? High-C's bug ? */
@@ -1218,6 +1356,10 @@ void BiEpsDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 
 		buf->z=cen.z;
 		buf->ptr=ptr;
+		if(useZ==BI_ON)
+		{
+			BiSrfMakeZPlane(&buf->zp,&gn,&gc,BiSrfDrawStamp);
+		}
 		buf->cen=cen;
 		buf->nom=nom;
 		buf->next=NULL;
@@ -1274,6 +1416,11 @@ void BiEpsDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 			{
 				col=&ptr->col;
 			}
+			if(ptr->glowOn!=0)
+			{
+				BiSrfGlowColor(&glw,ptr,col,(col==&shad ? BI_ON : BI_OFF),&lst->cen,&lst->nom);
+				col=&glw;
+			}
 
 			vtP=ptr->vt;
 			scrP=scr;
@@ -1284,7 +1431,7 @@ void BiEpsDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 				vtP++;
 				/* original:scr[i]=scrAll[ptr->vt[i]]; */
 			}
-			BiDrawPolyg2D(ptr->nVt,scr,col);
+			BiSrfDrawPolyg2D(ptr->nVt,scr,col,&lst->zp,useZ);
 			lst=lst->drwNext;
 		}
 	}
@@ -1322,6 +1469,11 @@ void BiEpsDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 			{
 				col=&ptr->col;
 			}
+			if(ptr->glowOn!=0)
+			{
+				BiSrfGlowColor(&glw,ptr,col,(col==&shad ? BI_ON : BI_OFF),&lst->cen,&lst->nom);
+				col=&glw;
+			}
 
 			if(BiEpsMode==BI_OFF)
 			{
@@ -1337,7 +1489,7 @@ void BiEpsDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 
 			if(BiEpsMode==BI_OFF && i==ptr->nVt)
 			{
-				BiDrawPolyg2D(ptr->nVt,scr,col);
+				BiSrfDrawPolyg2D(ptr->nVt,scr,col,&lst->zp,useZ);
 			}
 			else
 			{
@@ -1352,7 +1504,7 @@ void BiEpsDrawSrf(BISRF *mdl,BIAXISF *mdlAx,int clip)
 			#ifndef BIACCEL3D
 				BiNearClipPolyg(&nClp,clp,ptr->nVt,tab,BiPrj.nearz);
 				BiPlProject(nClp,scr,clp,&BiPrj);
-				BiDrawPolyg2D(nClp,scr,col);
+				BiSrfDrawPolyg2D(nClp,scr,col,&lst->zp,useZ);
 			#endif
 			}
 

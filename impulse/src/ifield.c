@@ -5,6 +5,7 @@
 
 #include "impulse.h"
 #include "iutil.h"
+#include "bistr.h"
 
 
 
@@ -74,7 +75,7 @@ int BiLoadFld(BIFLD *fld,char fnOrg[])
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp!=NULL &&
 	   BiCountNumObj(&nSrf,&nTer,&nPc2,&nRgn,&nFld,&nPlt,fp)==BI_OK)
 	{
@@ -261,7 +262,7 @@ static int BiReadPc2(BIFLDPC2 *pc2,char pth[],FILE *fp,int n,BIFLDPC2 lst[])
 			switch(cmd)
 			{
 			case 0:
-				strcpy(pc2->fn,av[1]);
+				BiStrCopy(pc2->fn,BI_ARRAY_SIZE(pc2->fn),av[1]);
 				for(i=0; i<n; i++)
 				{
 					if(strcmp(lst[i].fn,av[1])==0)
@@ -272,7 +273,7 @@ static int BiReadPc2(BIFLDPC2 *pc2,char pth[],FILE *fp,int n,BIFLDPC2 lst[])
 				}
 				if(i==n)
 				{
-					sprintf(ful,"%s%s",pth,av[1]);
+					snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 					if(BiLoadPc2(&pc2->pc2,ful)!=BI_OK)
 					{
 						return BI_ERR;
@@ -317,7 +318,7 @@ static int BiReadSrf(BIFLDSRF *srf,char pth[],FILE *fp,int n,BIFLDSRF lst[])
 			switch(cmd)
 			{
 			case 0:
-				strcpy(srf->fn,av[1]);
+				BiStrCopy(srf->fn,BI_ARRAY_SIZE(srf->fn),av[1]);
 				for(i=0; i<n; i++)
 				{
 					if(strcmp(lst[i].fn,av[1])==0)
@@ -328,7 +329,7 @@ static int BiReadSrf(BIFLDSRF *srf,char pth[],FILE *fp,int n,BIFLDSRF lst[])
 				}
 				if(i==n)
 				{
-					sprintf(ful,"%s%s",pth,av[1]);
+					snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 					if(BiLoadSrf(&srf->srf,ful)!=BI_OK)
 					{
 						return BI_ERR;
@@ -349,7 +350,7 @@ static int BiReadSrf(BIFLDSRF *srf,char pth[],FILE *fp,int n,BIFLDSRF lst[])
 			case 3:
 				if(ac>=2 && av[1]!=NULL)
 				{
-					strncpy(srf->tag,av[1],BIFLD_TAG_LEN-1);
+					BiStrCopy(srf->tag,BI_ARRAY_SIZE(srf->tag),av[1]);
 				}
 				else
 				{
@@ -382,7 +383,7 @@ static int BiReadTer(BIFLDTER *ter,char pth[],FILE *fp,int n,BIFLDTER lst[])
 			switch(cmd)
 			{
 			case 0:
-				strcpy(ter->fn,av[1]);
+				BiStrCopy(ter->fn,BI_ARRAY_SIZE(ter->fn),av[1]);
 				for(i=0; i<n; i++)
 				{
 					if(strcmp(lst[i].fn,av[1])==0)
@@ -393,7 +394,7 @@ static int BiReadTer(BIFLDTER *ter,char pth[],FILE *fp,int n,BIFLDTER lst[])
 				}
 				if(i==n)
 				{
-					sprintf(ful,"%s%s",pth,av[1]);
+					snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 					if(BiLoadTer(&ter->ter,ful)!=BI_OK)
 					{
 						return BI_ERR;
@@ -414,7 +415,7 @@ static int BiReadTer(BIFLDTER *ter,char pth[],FILE *fp,int n,BIFLDTER lst[])
 			case 3:
 				if(ac>=2 && av[1]!=NULL)
 				{
-					strncpy(ter->tag,av[1],BIFLD_TAG_LEN-1);
+					BiStrCopy(ter->tag,BI_ARRAY_SIZE(ter->tag),av[1]);
 				}
 				else
 				{
@@ -445,8 +446,8 @@ static int BiReadFld(BIFLDFLD *fld,char pth[],FILE *fp,int n,BIFLDFLD lst[])
 			switch(cmd)
 			{
 			case 0:
-				strcpy(fld->fn,av[1]);
-				sprintf(ful,"%s%s",pth,av[1]);
+				BiStrCopy(fld->fn,BI_ARRAY_SIZE(fld->fn),av[1]);
+				snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 				for(i=0; i<n; i++)
 				{
 					if(strcmp(lst[i].fn,av[1])==0)
@@ -521,7 +522,7 @@ static int BiReadRgn(BIFLDRGN *rgn,FILE *fp)
 			case 3:
 				if(ac>=2 && av[1]!=NULL)
 				{
-					strncpy(rgn->tag,av[1],BIFLD_TAG_LEN-1);
+					BiStrCopy(rgn->tag,BI_ARRAY_SIZE(rgn->tag),av[1]);
 				}
 				else
 				{
@@ -638,15 +639,15 @@ int BiGetFldObjId(int *oId,char tag[],BIFLD *fld,int typ,int id)
 			return BI_ERR;
 		case BIFLD_SRF:
 			*oId=fld->srf[id].id;
-			strcpy(tag,fld->srf[id].tag);
+			BiStrCopy(tag,BIFLD_TAG_LEN,fld->srf[id].tag);
 			break;
 		case BIFLD_TER:
 			*oId=fld->ter[id].id;
-			strcpy(tag,fld->ter[id].tag);
+			BiStrCopy(tag,BIFLD_TAG_LEN,fld->ter[id].tag);
 			break;
 		case BIFLD_RGN:
 			*oId=fld->rgn[id].id;
-			strcpy(tag,fld->rgn[id].tag);
+			BiStrCopy(tag,BIFLD_TAG_LEN,fld->rgn[id].tag);
 			break;
 		}
 		return BI_OK;
@@ -766,7 +767,7 @@ int BiGetFldRegion(int *rgId,char tag[],BIFLD *fld,BIPOSATT *pos,BIPOINT *p)
 			}
 			if(tag!=NULL)
 			{
-				strcpy(tag,fld->rgn[i].tag);
+				BiStrCopy(tag,BIFLD_TAG_LEN,fld->rgn[i].tag);
 			}
 			return BI_IN;
 		}
@@ -805,7 +806,7 @@ int BiGetFldElevation(int *fdId,char tag[],real *elv,BIPOINT *ev,BIPOINT *uv,BIF
 			}
 			if(tag!=NULL)
 			{
-				strcpy(tag,fld->ter[i].tag);
+				BiStrCopy(tag,BIFLD_TAG_LEN,fld->ter[i].tag);
 			}
 			if(ev!=NULL || uv!=NULL)
 			{
@@ -860,7 +861,7 @@ int BiGetFldSrfCollision(int *sfId,char tag[],BIFLD *fld,BIPOSATT *pos,BIPOINT *
 			}
 			if(tag!=NULL)
 			{
-				strcpy(tag,fld->srf[i].tag);
+				BiStrCopy(tag,BIFLD_TAG_LEN,fld->srf[i].tag);
 			}
 			return BI_IN;
 		}

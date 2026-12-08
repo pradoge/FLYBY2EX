@@ -428,7 +428,7 @@ void BiDrawString2D(BIPOINTS *s,char *str,BICOLOR *c)
 	int l;
 	GLint listbase;
 
-	l=strlen(str);
+	l=(int)strlen(str);
 	BiGlStartDraw2();
 	BiSetGlColor(c);
 
@@ -453,7 +453,7 @@ void BiDrawText2D(BIPOINTS *s,char *str[],int h,int v,BICOLOR *c)
 	sHei=0;
 	for(i=0; str[i]!=NULL; i++)
 	{
-		sWid=BiLarger(strlen(str[i]),(unsigned long)sWid);
+		sWid=(long)BiLarger(strlen(str[i]),(size_t)sWid);
 		sHei++;
 	}
 
@@ -578,9 +578,9 @@ void BiAfterSetLightPosition(BIPOINT *lPos)
 
 	BiGlStartZBufferWithLight();
 
-	p[0]= lPos->x;
-	p[1]= lPos->y;
-	p[2]=-lPos->z;
+	p[0]= (GLfloat)lPos->x;
+	p[1]= (GLfloat)lPos->y;
+	p[2]=(GLfloat)-lPos->z;
 	p[3]= 1.0F;
 	glLightfv(GL_LIGHT0,GL_POSITION,p);
 }
@@ -989,7 +989,7 @@ static void BiXText3(BIPOINT *p,char *tx[],int hori,int vert,BICOLOR *col)
 	for(i=0; tx[i]!=NULL; i++)
 	{
 		glRasterPos3d(tmp.x,tmp.y,-tmp.z);
-		glCallLists(strlen(tx[i]),GL_UNSIGNED_BYTE,tx[i]);
+		glCallLists((GLsizei)strlen(tx[i]),GL_UNSIGNED_BYTE,tx[i]);
 		BiAddPoint(&tmp,&tmp,&dwn);
 	}
 

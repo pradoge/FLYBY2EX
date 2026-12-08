@@ -7,6 +7,7 @@
 
 #include "irender.h"
 #include "ivrmfile.h"
+#include "bistr.h"
 
 
 static void BiMakeLocal(BIPOINT *d,BIPOINT *cen,BIPOINT *box,int n,BIPOINT *s);
@@ -271,19 +272,19 @@ void *BiGetTmpStack(size_t siz)
 	if(BiStackUsing3+siz <= BiStackSize3)
 	{
 		ret=BiStack3+BiStackUsing3;
-		BiStackUsing3+=siz;
+		BiStackUsing3+=(unsigned long)siz;
 		return ret;
 	}
 	else if(BiStackUsing2+siz <= BiStackSize2)
 	{
 		ret=BiStack2+BiStackUsing2;
-		BiStackUsing2+=siz;
+		BiStackUsing2+=(unsigned long)siz;
 		return ret;
 	}
 	else if(BiStackUsing+siz <= BiStackSize)
 	{
 		ret=BiStack+BiStackUsing;
-		BiStackUsing+=siz;
+		BiStackUsing+=(unsigned long)siz;
 		return ret;
 	}
 	else
@@ -302,7 +303,7 @@ void *BiPushTmpStack(unsigned long *ptr,size_t siz)
 		return NULL;
 	}
 	ret=BiStack+BiStackUsing;
-	BiStackUsing+=siz;
+	BiStackUsing+=(unsigned long)siz;
 	return ret;
 }
 
@@ -1505,13 +1506,13 @@ int BiInsText(BIPOINT *p,char *str[],BICOLOR *col,int hori,int vert)
 
 		for(i=0; str[i]!=NULL; i++)
 		{
-			siz=strlen(str[i])+1;
+			siz=(int)strlen(str[i])+1;
 			neo->attr.text.str[i]=(char *)BiGetTmpStack(sizeof(char)*siz);
 			if(neo->attr.text.str[i]==NULL)
 			{
 				return BI3DG_STACKOVERFLOW;
 			}
-			strcpy(neo->attr.text.str[i],str[i]);
+			BiStrCopy(neo->attr.text.str[i],siz,str[i]);
 		}
 		neo->attr.text.str[i]=NULL;
 	}

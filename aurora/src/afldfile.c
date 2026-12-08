@@ -8,6 +8,7 @@
 #include <skyhawk.h>
 
 #include "aurora.h"
+#include <bistr.h>
 
 
 
@@ -89,7 +90,7 @@ int ArExecLoadFld(BIFLD *fld,char fnOrg[])
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp!=NULL)
 	{
 		BiPushStringFunc();
@@ -321,7 +322,7 @@ static int ArReadPc2(BIFLDPC2 *pc2,char pth[],int n,BIFLDPC2 lst[])
 			switch(cmd)
 			{
 			case 0:
-				strcpy(pc2->fn,av[1]);
+				BiStrCopy(pc2->fn,BI_ARRAY_SIZE(pc2->fn),av[1]);
 				for(i=0; i<n; i++)
 				{
 					if(strcmp(lst[i].fn,av[1])==0)
@@ -334,7 +335,7 @@ static int ArReadPc2(BIFLDPC2 *pc2,char pth[],int n,BIFLDPC2 lst[])
 				{
 					if(ArLoadPc2FromPack(&pc2->pc2,av[1])!=BI_OK)
 					{
-						sprintf(ful,"%s%s",pth,av[1]);
+						snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 						if(ArLoadPc2(&pc2->pc2,ful)!=BI_OK)
 						{
 							return BI_ERR;
@@ -380,7 +381,7 @@ static int ArReadSrf(BIFLDSRF *srf,char pth[],int n,BIFLDSRF lst[])
 			switch(cmd)
 			{
 			case 0:
-				strcpy(srf->fn,av[1]);
+				BiStrCopy(srf->fn,BI_ARRAY_SIZE(srf->fn),av[1]);
 				for(i=0; i<n; i++)
 				{
 					if(strcmp(lst[i].fn,av[1])==0)
@@ -393,7 +394,7 @@ static int ArReadSrf(BIFLDSRF *srf,char pth[],int n,BIFLDSRF lst[])
 				{
 					if(ArLoadSrfFromPack(&srf->srf,av[1])!=BI_OK)
 					{
-						sprintf(ful,"%s%s",pth,av[1]);
+						snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 						if(ArLoadSrf(&srf->srf,ful)!=BI_OK)
 						{
 							return BI_ERR;
@@ -415,7 +416,7 @@ static int ArReadSrf(BIFLDSRF *srf,char pth[],int n,BIFLDSRF lst[])
 			case 3:
 				if(ac>=2 && av[1]!=NULL)
 				{
-					strncpy(srf->tag,av[1],BIFLD_TAG_LEN-1);
+					BiStrCopy(srf->tag,BI_ARRAY_SIZE(srf->tag),av[1]);
 				}
 				else
 				{
@@ -448,7 +449,7 @@ static int ArReadTer(BIFLDTER *ter,char pth[],int n,BIFLDTER lst[])
 			switch(cmd)
 			{
 			case 0:
-				strcpy(ter->fn,av[1]);
+				BiStrCopy(ter->fn,BI_ARRAY_SIZE(ter->fn),av[1]);
 				for(i=0; i<n; i++)
 				{
 					if(strcmp(lst[i].fn,av[1])==0)
@@ -461,7 +462,7 @@ static int ArReadTer(BIFLDTER *ter,char pth[],int n,BIFLDTER lst[])
 				{
 					if(ArLoadTerFromPack(&ter->ter,av[1])!=BI_OK)
 					{
-						sprintf(ful,"%s%s",pth,av[1]);
+						snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 						if(ArLoadTer(&ter->ter,ful)!=BI_OK)
 						{
 							return BI_ERR;
@@ -483,7 +484,7 @@ static int ArReadTer(BIFLDTER *ter,char pth[],int n,BIFLDTER lst[])
 			case 3:
 				if(ac>=2 && av[1]!=NULL)
 				{
-					strncpy(ter->tag,av[1],BIFLD_TAG_LEN-1);
+					BiStrCopy(ter->tag,BI_ARRAY_SIZE(ter->tag),av[1]);
 				}
 				else
 				{
@@ -514,8 +515,8 @@ static int ArReadFld(BIFLDFLD *fld,char pth[],int n,BIFLDFLD lst[])
 			switch(cmd)
 			{
 			case 0:
-				strcpy(fld->fn,av[1]);
-				sprintf(ful,"%s%s",pth,av[1]);
+				BiStrCopy(fld->fn,BI_ARRAY_SIZE(fld->fn),av[1]);
+				snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 				for(i=0; i<n; i++)
 				{
 					if(strcmp(lst[i].fn,av[1])==0)
@@ -590,7 +591,7 @@ static int ArReadRgn(BIFLDRGN *rgn)
 			case 3:
 				if(ac>=2 && av[1]!=NULL)
 				{
-					strncpy(rgn->tag,av[1],BIFLD_TAG_LEN-1);
+					BiStrCopy(rgn->tag,BI_ARRAY_SIZE(rgn->tag),av[1]);
 				}
 				else
 				{

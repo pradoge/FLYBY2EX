@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8)
+cmake_minimum_required(VERSION 3.10)
 project(FLYBY2)
 
 add_subdirectory(impulse/src)
@@ -7,3 +7,5 @@ add_subdirectory(skyhawk/SRC)
 add_subdirectory(aurora/src)
 add_subdirectory(flyby2)
 add_subdirectory(flyby2_s)
+add_subdirectory(modelview)
+add_subdirectory(pathview)

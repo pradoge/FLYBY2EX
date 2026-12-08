@@ -46,6 +46,7 @@ ENDPICT                         Termination Code
 #include "irender.h"
 #include "iutil.h"
 #include "ivrmfile.h"
+#include "bistr.h"
 
 extern void BiBeginTempHeap(void);
 extern void BiEndTempHeap(void);
@@ -114,7 +115,7 @@ int BiLoadPc2(BIPC2 *pic,char fnOrg[])
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp==NULL)
 	{
 		return BI_ERR;

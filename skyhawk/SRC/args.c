@@ -17,7 +17,7 @@ int SkArguments(int *ac,char *av[],int mxac,char *src)
 		src++;
 	}
 
-	len=strlen(src)-1;
+	len=(int)strlen(src)-1;
 	while(len>=0 && isprint(src[len])==0)
 	{
 		src[len]=0;
@@ -76,7 +76,7 @@ int SkCommandNumber(int *cmd,char *in,char *lst[])
 	int i,l;
 	for(i=0; lst[i]!=NULL; i++)
 	{
-		l=strlen(lst[i]);
+		l=(int)strlen(lst[i]);
 		if(strncmp(in,lst[i],l)==0)
 		{
 			*cmd=i;

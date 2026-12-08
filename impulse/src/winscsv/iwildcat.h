@@ -71,6 +71,15 @@ int WcTestPattern3(WCBMP *bm);
 /* iwcpolyg.c */
 int WcSetRegion(WCBMP *bm,int np,WCPNT *p);
 int WcPaintRegion(WCBMP *bm,WCCOLOR *col);
+
+/* FLYBY2 2026-11: depth buffer for WcPaintRegionZ (one float key and one stamp per pixel) */
+typedef struct {
+	float *z;
+	unsigned long *s;
+	int wid,hei;
+} WCZBUF;
+int WcPaintRegionZ(WCBMP *bm,WCCOLOR *col,WCZBUF *zb,unsigned long stamp,double a,double b,double c);
+int WcFitZBuf(WCZBUF *zb,WCBMP *bm);
 int WcRect(WCBMP *bm,int x1,int y1,int x2,int y2,WCCOLOR *col);
 int WcSetCircleRegion(WCBMP *bm,WCPNT *c,long rad);
 int WcSetEllipseRegion(WCBMP *bm,WCPNT *c,long radx,long rady);

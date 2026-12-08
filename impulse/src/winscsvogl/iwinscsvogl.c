@@ -34,6 +34,7 @@ extern void GetSizeLimit(int *sizeLimitX,int *sizeLimitY);
 
 #include <windowsx.h>
 #include <scrnsave.h>
+#include "../bistr.h"
 
 
 char writeOrAdd[]="w";
@@ -165,7 +166,7 @@ static void BiSetPixelFormat(HDC dc)
 		exit(1);
 	}
 
-PFMFOUND:
+/* PFMFOUND: was the target of the commented-out search above. */
 	if(pfm!=0)
 	{
 		if(SetPixelFormat(dc,pfm,&pfd)!=FALSE)
@@ -250,7 +251,7 @@ void SaveWaveVolume(void)
 			int i;
 			for(i=0; i<nWaveDevs; i++)
 			{
-				waveOutGetVolume((HWAVEOUT)i,&waveVolume[i]);
+				waveOutGetVolume((HWAVEOUT)(UINT_PTR)i,&waveVolume[i]);
 			}
 		}
 	}
@@ -263,7 +264,7 @@ void RestoreWaveVolume(void)
 		int i;
 		for(i=0; i<nWaveDevs; i++)
 		{
-			waveOutSetVolume((HWAVEOUT)i,waveVolume[i]);
+			waveOutSetVolume((HWAVEOUT)(UINT_PTR)i,waveVolume[i]);
 		}
 		free(waveVolume);
 	}
@@ -301,7 +302,7 @@ int threadId;
 LRESULT CALLBACK ScreenSaverProc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 {
 	/* FILE *fp;
-	fp=fopen("C:\\loglog",writeOrAdd);
+	fp=BiFileOpen("C:\\loglog",writeOrAdd);
 	if(msg==WM_CREATE)
 	{
 		fprintf(fp,"%08d  WM_CREATE\n",GetTickCount());
@@ -403,10 +404,10 @@ LRESULT CALLBACK ScreenSaverProc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 			{
 				SaveWaveVolume();
 			}
-			strcpy(szAppName,"BI SCREEN SAVER");
+			BiStrCopy(szAppName,BI_ARRAY_SIZE(szAppName),"BI SCREEN SAVER");
 
 			BiOpenWindowForScreenSaver(w);
-			strcpy(szAppName,BiWindowName);
+			BiStrCopy(szAppName,BI_ARRAY_SIZE(szAppName),BiWindowName);
 			BiCInst=hMainInstance;
 
 			irqMask=0;
@@ -599,7 +600,7 @@ void BiOpenWindowForScreenSaver(HWND w)
 	wglMakeCurrent(BiWndDC,BiGlRC);
 	glViewport(0,0,sizX,sizY);
 
-	SendMessage(w,WM_ERASEBKGND,(unsigned)BiWndDC,0);
+	SendMessage(w,WM_ERASEBKGND,(WPARAM)BiWndDC,0);
 
 
 
@@ -864,7 +865,7 @@ void BiUpdateDevice(void)
 	{
 		if(msg.message==WM_KEYDOWN)
 		{
-			AddKeyToBuffer(msg.wParam);
+			AddKeyToBuffer((int)msg.wParam);
 		}
 		TranslateMessage(&msg);
 		DispatchMessage(&msg);
@@ -962,7 +963,7 @@ void BiConstrainFileName(char neo[],char org[])
 
 	if(neo!=org)
 	{
-		strcpy(neo,org);
+		BiStrCopy(neo,BI_PATH_LEN,org);
 	}
 
 	if(neo[0]=='\\' && neo[1]=='\\')

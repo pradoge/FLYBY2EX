@@ -8,6 +8,7 @@
 #include <skyhawk.h>
 
 #include "aurora.h"
+#include <bistr.h>
 
 #undef MBOX
 /* #define MBOX(x) HtMessageBox(x,NULL) */
@@ -78,7 +79,7 @@ int ArLoadMpa(ARMPA *mpa,BIFIELD *fld,char fnOrg[]) /* fld can be NULL */
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp!=NULL)
 	{
 		SkSeparatePathFile(PathMPA,FilMPA,fn);
@@ -207,13 +208,13 @@ static int ArLoadMPALoop(ARMPA *mpa,BIFIELD *fld)
 				}
 				else
 				{
-					sprintf(msg,"ArLoadMPALoop(2)[%s]",av[0]);
+					snprintf(msg,BI_ARRAY_SIZE(msg),"ArLoadMPALoop(2)[%s]",av[0]);
 					MBOX(msg);
 					return BI_ERR;
 				}
 				if(er!=BI_OK)
 				{
-					sprintf(str,"ArLoadMPALoop(3)-%d",c);
+					snprintf(str,BI_ARRAY_SIZE(str),"ArLoadMPALoop(3)-%d",c);
 					MBOX(str);
 				}
 			}
@@ -227,13 +228,13 @@ static int ArLoadMpaField(ARMPA *mpa,BIFIELD *fld,int ac,char *av[])
 {
 	char ful[512];
 
-	strcpy(mpa->fld,av[1]);
+	BiStrCopy(mpa->fld,BI_ARRAY_SIZE(mpa->fld),av[1]);
 
 	if(fld!=NULL)
 	{
 		if(ArLoadFldFromPack(fld,av[1])!=BI_OK)
 		{
-			sprintf(ful,"%s%s",PathMPA,av[1]);
+			snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",PathMPA,av[1]);
 			if(ArLoadFld(fld,ful)!=BI_OK)
 			{
 				return BI_ERR;
@@ -438,7 +439,7 @@ static int ArLoadMpaObj(ARMPA *mpa)
 					if(er!=BI_OK)
 					{
 						char str[256];
-						sprintf(str,"ArLoadMpaObj(1) %d",c);
+						snprintf(str,BI_ARRAY_SIZE(str),"ArLoadMpaObj(1) %d",c);
 						MBOX(str);
 						return BI_ERR;
 					}
@@ -462,7 +463,7 @@ static int ArLoadMpaSetShape(ARMPA *mpa,int ac,char *av[])
 	if(ArGetFirstLineOfPackedObj(pack,av[1])==BI_OK)
 	{
 		SkCapitalize(pack);
-		strcpy(mpa->oBuf[mpa->cObj].shp.fn,av[1]);
+		BiStrCopy(mpa->oBuf[mpa->cObj].shp.fn,BI_ARRAY_SIZE(mpa->oBuf[mpa->cObj].shp.fn),av[1]);
 		if(strncmp(pack,"SURF",4)==0)
 		{
 			mpa->oBuf[mpa->cObj].shp.typ=ARMP_SRF;
@@ -482,10 +483,10 @@ static int ArLoadMpaSetShape(ARMPA *mpa,int ac,char *av[])
 	{
 		int er;
 		char ful[512];
-		sprintf(ful,"%s%s",PathMPA,av[1]);
+		snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",PathMPA,av[1]);
 
 		er=ArPathSetObjectShape(mpa,ful);
-		strcpy(mpa->oBuf[mpa->cObj].shp.fn,av[1]);
+		BiStrCopy(mpa->oBuf[mpa->cObj].shp.fn,BI_ARRAY_SIZE(mpa->oBuf[mpa->cObj].shp.fn),av[1]);
 
 		return er;
 	}

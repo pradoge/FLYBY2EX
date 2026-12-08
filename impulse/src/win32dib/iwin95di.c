@@ -10,6 +10,7 @@
 
 #include <windowsx.h>
 #include "iwildcat.h"
+#include "../bistr.h"
 
 
 /***
@@ -36,6 +37,7 @@ long BiWinX,BiWinY;
 int BiBpp;
 
 static int BiDBufExists=BI_OFF;
+static void BiDrawPolyg2DZ(int ns,BIPOINTS *s,BICOLOR *c,BIZPLANE *zp);
 static WCBMP BiDBuf;
 
 static int BiFontWid=8,BiFontHei=16;
@@ -123,6 +125,7 @@ void BiWinPlug(HDC dc,long wid,long hei,int bitPerPix)
 
 		BiDBufExists=BI_ON;
 	}
+	BiDrawPolyg2DZProc=BiDrawPolyg2DZ;
 }
 
 void BiWinUnplug(void)
@@ -348,6 +351,42 @@ CLIPPING:
 	BiPopTmpStack(stk);
 }
 
+
+/* FLYBY2 2026-11: polygon fill with the model depth test (see BIZPLANE in impulse.h) */
+static WCZBUF BiZBuf={NULL,NULL,0,0};
+
+static void BiDrawPolyg2DZ(int ns,BIPOINTS *s,BICOLOR *c,BIZPLANE *zp)
+{
+	unsigned long stk;
+	int i,nsNew;
+	BIPOINTS *sNew;
+
+	for(i=0; i<ns; i++)
+	{
+		if(!BIINBOUND(&s[i]))
+		{
+			goto CLIPPING;
+		}
+	}
+	if(ns>0)
+	{
+		WcSetRegion(&BiDBuf,ns,(WCPNT *)s);
+		WcPaintRegionZ(&BiDBuf,(WCCOLOR *)c,&BiZBuf,zp->stamp,zp->a,zp->b,zp->c);
+	}
+	return;
+
+CLIPPING:
+	sNew=BiPushTmpStack(&stk,sizeof(BIPOINTS)*ns*4);
+	BiWinSetClipScrnRect();
+	if(sNew!=NULL && BiClipPolygScrn(&nsNew,sNew,ns,s)==BI_IN && nsNew>0)
+	{
+		WcSetRegion(&BiDBuf,nsNew,(WCPNT *)sNew);
+		WcPaintRegionZ(&BiDBuf,(WCCOLOR *)c,&BiZBuf,zp->stamp,zp->a,zp->b,zp->c);
+	}
+	BiWinResetClipScrnRect();
+	BiPopTmpStack(stk);
+}
+
 void BiDrawRect2D(BIPOINTS *s1,BIPOINTS *s2,BICOLOR *c)
 {
 	BIPOINTS a1,a2;
@@ -434,7 +473,7 @@ void BiDrawString2D(BIPOINTS *s,char *str,BICOLOR *c)
 			}
 
 			SetTextColor(BiDBuf.dc,COLOR(c));
-			TextOut(BiDBuf.dc,(int)s->x,(int)s->y,(LPCSTR)str,strlen(str));
+			TextOut(BiDBuf.dc,(int)s->x,(int)s->y,(LPCSTR)str,(int)strlen(str));
 			SelectObject(BiDBuf.dc,stk);
 		}
 	}
@@ -451,7 +490,7 @@ void BiDrawText2D(BIPOINTS *s,char *str[],int h,int v,BICOLOR *c)
 	sHei=0;
 	for(i=0; str[i]!=NULL; i++)
 	{
-		sWid=BiLarger(strlen(str[i]),(unsigned long)sWid);
+		sWid=(long)BiLarger(strlen(str[i]),(size_t)sWid);
 		sHei++;
 	}
 
@@ -614,7 +653,7 @@ void BiConstrainFileName(char neo[],char org[])
 
 	if(neo!=org)
 	{
-		strcpy(neo,org);
+		BiStrCopy(neo,BI_PATH_LEN,org);
 	}
 
 	if(neo[0]=='\\' && neo[1]=='\\')

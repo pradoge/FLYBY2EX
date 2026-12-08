@@ -307,7 +307,7 @@ int BiEpsDrawText(BIPOINTS *s,char *str[],int h,int v,BICOLOR *c)
 		sHei=0;
 		for(i=0; str[i]!=NULL; i++)
 		{
-			sWid=BiLarger(strlen(str[i]),(unsigned long)sWid);
+			sWid=(long)BiLarger(strlen(str[i]),(size_t)sWid);
 			sHei++;
 		}
 

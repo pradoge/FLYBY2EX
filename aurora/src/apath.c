@@ -13,6 +13,7 @@
 #ifdef WIN32
 #include <windows.h>
 #endif
+#include <bistr.h>
 
 
 #define MDB BiFree(BiMalloc(256));
@@ -77,7 +78,7 @@ int ArBeginSetPath(ARMPA *mpa)
 
 int ArPathSetMpaName(ARMPA *mpa,char name[])
 {
-	strncpy(mpa->nam,name,sizeof(mpa->nam)-1);
+	BiStrCopy(mpa->nam,BI_ARRAY_SIZE(mpa->nam),name);
 	return BI_OK;
 }
 
@@ -261,12 +262,12 @@ int ArPathSetObjectShape(ARMPA *mpa,char fnOrg[])
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp!=NULL && fgets(crc,128,fp)!=NULL)
 	{
 		fclose(fp);
 		SkCapitalize(crc);
-		strcpy(mpa->oBuf[mpa->cObj].shp.fn,fn);
+		BiStrCopy(mpa->oBuf[mpa->cObj].shp.fn,BI_ARRAY_SIZE(mpa->oBuf[mpa->cObj].shp.fn),fn);
 		if(strncmp(crc,"SURF",4)==0)
 		{
 			mpa->oBuf[mpa->cObj].shp.typ=ARMP_SRF;
@@ -602,6 +603,7 @@ int ArPathSetNodeRAW(ARMPA *mpa,int nNod,ARMPRAWDATANODE *nod)
 		mpa->nBuf[mpa->cNod].mot.mot.raw.node=neo;
 		return BI_OK;
 	}
+	return BI_ERR;
 }
 
 int ArPathSetNodeABS(ARMPA *mpa,BIPOINT *p)
@@ -2017,7 +2019,7 @@ int ArGetMpaHasField(ARMPA *mpa)
 
 int ArGetMpaName(char nam[],ARMPA *mpa)
 {
-	strcpy(nam,mpa->nam);
+	BiStrCopy(nam,BI_ARRAY_SIZE(mpa->nam),mpa->nam);
 	return BI_OK;
 }
 

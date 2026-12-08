@@ -17,6 +17,7 @@
 int WcSetRegion(WCBMP *bm,int np,WCPNT *p);
 ***********************************************************************/
 static void WcCleanRegion(WCBMP *bm);
+static void WcClearPartialRegion(WCBMP *bm,int y1,int y2);
 static void WcGenerateRegion(WCBMP *bm,int np,WCPNT *p);
 static void WcInsertX(int *hl,int x);
 static void WcInsertPoint(WCRGN *rgn,int x,int y);
@@ -29,7 +30,24 @@ int WcSetRegion(WCBMP *bm,int np,WCPNT *p)
 {
 	if(bm->alive!=0)
 	{
-		WcCleanRegion(bm);
+		if(np>=3)
+		{
+			/* Only the rows this polygon covers need clearing (the 1997 code
+			   cleared the table for the whole screen height every time). */
+			int i,y1,y2;
+			y1=(int)p[0].y;
+			y2=(int)p[0].y;
+			for(i=1; i<np; i++)
+			{
+				y1=((int)p[i].y<y1 ? (int)p[i].y : y1);
+				y2=((int)p[i].y>y2 ? (int)p[i].y : y2);
+			}
+			WcClearPartialRegion(bm,y1,y2);
+		}
+		else
+		{
+			WcCleanRegion(bm);
+		}
 		if(np>=3)
 		{
 			WcGenerateRegion(bm,np,p);
@@ -45,6 +63,25 @@ static void WcCleanRegion(WCBMP *bm)
 	bm->rgn.y1=bm->hei-1;
 	bm->rgn.y2=0;
 	for(y=0; y<bm->hei; y++)
+	{
+		bm->rgn.x[y*WC_RGN_X_PER_LINE  ]=0;
+	}
+}
+
+static void WcClearPartialRegion(WCBMP *bm,int y1,int y2)
+{
+	int y;
+	bm->rgn.y1=bm->hei-1;
+	bm->rgn.y2=0;
+	if(y1<0)
+	{
+		y1=0;
+	}
+	if(y2>=bm->hei)
+	{
+		y2=bm->hei-1;
+	}
+	for(y=y1; y<=y2; y++)
 	{
 		bm->rgn.x[y*WC_RGN_X_PER_LINE  ]=0;
 	}
@@ -608,4 +645,124 @@ static void WcGenerateEllipseRegion(WCBMP *bm,WCPNT *c,long radx,long rady)
 			}
 		}
 	}
+}
+
+
+
+/***********************************************************************
+FLYBY2 2026-11: paint the current region with a per-pixel depth test.
+key = a*x+b*y+c (larger = nearer).  A pixel is painted when it has not
+been painted by the same model (stamp) yet, or when this face is not
+clearly behind what is there (relative tolerance WC_ZEPS keeps coplanar
+markings working: among equal depths the later face wins, as before).
+***********************************************************************/
+#define WC_ZEPS 2.0e-4
+
+int WcFitZBuf(WCZBUF *zb,WCBMP *bm)
+{
+	if(zb->z==NULL || zb->s==NULL || zb->wid!=bm->wid || zb->hei!=bm->hei)
+	{
+		if(zb->z!=NULL)
+		{
+			free(zb->z);
+		}
+		if(zb->s!=NULL)
+		{
+			free(zb->s);
+		}
+		zb->z=(float *)malloc(sizeof(float)*bm->wid*bm->hei);
+		zb->s=(unsigned long *)calloc(bm->wid*bm->hei,sizeof(unsigned long));
+		if(zb->z==NULL || zb->s==NULL)
+		{
+			if(zb->z!=NULL)
+			{
+				free(zb->z);
+			}
+			if(zb->s!=NULL)
+			{
+				free(zb->s);
+			}
+			zb->z=NULL;
+			zb->s=NULL;
+			zb->wid=0;
+			zb->hei=0;
+			return WC_ERR;
+		}
+		zb->wid=bm->wid;
+		zb->hei=bm->hei;
+	}
+	return WC_OK;
+}
+
+int WcPaintRegionZ(WCBMP *bm,WCCOLOR *col,WCZBUF *zb,unsigned long stamp,double a,double b,double c)
+{
+	int ci,y,i,x,x1,x2;
+	int *xtb;
+	long p;
+	double k;
+	float kf,old;
+	WCRGN *rgn;
+
+	if(WcFitZBuf(zb,bm)!=WC_OK)
+	{
+		return WcPaintRegion(bm,col);
+	}
+
+	rgn=&bm->rgn;
+	if(rgn->y1<=rgn->y2)
+	{
+		if(bm->bpp<16)
+		{
+			WcGetColorIndex8(&ci,col);
+		}
+		else
+		{
+			WcGetColorIndex16(&ci,col);
+		}
+
+		xtb=(int *)&bm->rgn.x[rgn->y1*WC_RGN_X_PER_LINE];
+		for(y=rgn->y1; y<=rgn->y2; y++)
+		{
+			if(0<=y && y<bm->hei)
+			{
+				for(i=1; i<xtb[0]; i+=2)
+				{
+					x1=xtb[i];
+					x2=xtb[i+1];
+					if(x1<0)
+					{
+						x1=0;
+					}
+					if(x2>=bm->wid)
+					{
+						x2=bm->wid-1;
+					}
+					k=a*(double)x1+b*(double)y+c;
+					p=(long)y*(long)bm->wid+(long)x1;
+					for(x=x1; x<=x2; x++)
+					{
+						kf=(float)k;
+						old=zb->z[p];
+						if(zb->s[p]!=stamp || kf>=old-(float)WC_ZEPS*(old>=0 ? old : -old))
+						{
+							zb->s[p]=stamp;
+							zb->z[p]=kf;
+							if(bm->bpp<16)
+							{
+								bm->hTop[y][x]=(unsigned char)ci;
+							}
+							else
+							{
+								((unsigned short *)bm->hTop[y])[x]=(unsigned short)ci;
+							}
+						}
+						k+=a;
+						p++;
+					}
+				}
+			}
+			xtb+=WC_RGN_X_PER_LINE;
+		}
+	}
+	return WC_OK;
 }

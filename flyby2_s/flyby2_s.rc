@@ -1,0 +1,106 @@
+#include <windows.h>
+#include <commctrl.h>
+#include "flyby2_s_res.h"
+
+FLYBY_DLG_CONFIGURE DIALOGEX 0, 0, 220, 324
+STYLE DS_SHELLFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "FLYBY2 Settings"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    LTEXT           "Aircraft to include in the flyby:",IDC_STATIC,7,7,206,8
+    CONTROL         "",IDC_AIRCRAFT_LIST,"SysListView32",
+                    LVS_REPORT | LVS_NOCOLUMNHEADER | LVS_SINGLESEL | LVS_SHOWSELALWAYS |
+                    WS_BORDER | WS_TABSTOP | WS_VSCROLL,7,18,206,170
+    PUSHBUTTON      "Select &All",IDC_SELECT_ALL,7,193,60,14
+    PUSHBUTTON      "Select &None",IDC_SELECT_NONE,71,193,60,14
+    PUSHBUTTON      "&Configure aircraft...",IDC_CONFIGURE,135,193,78,14
+    PUSHBUTTON      "Edit &maneuvers...",IDC_EDIT_MANEUVERS,135,211,78,14
+    AUTOCHECKBOX    "&Steady frame timing (untick for the original 1997 timing)",IDC_STEADY_TIMING,7,232,206,10
+    AUTOCHECKBOX    "Exhaust &glow flicker (untick for the original 1997 glow)",IDC_GLOW_FLICKER,7,246,206,10
+    AUTOCHECKBOX    "&Wide screens keep the 4:3 view (untick for the 1997 lens)",IDC_WIDE_VIEW,7,260,206,10
+    LTEXT           "",IDC_SETTINGS_INFO,7,275,206,24,SS_NOPREFIX
+    PUSHBUTTON      "&Export...",IDC_EXPORT,7,303,48,14
+    PUSHBUTTON      "&Import...",IDC_IMPORT,58,303,48,14
+    DEFPUSHBUTTON   "OK",IDOK,109,303,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,163,303,50,14
+END
+
+/* Configure aircraft (configurator.c): the 3D view on the left is drawn by
+   the screensaver's own renderer; the panel on the right sets each
+   aircraft's own values in two columns: what it flies (the list, model,
+   versions, canopy, maneuvers) and how it looks (exhaust glow, smoke and
+   vapor, Bucket 14b). The buttons "Apply to all ..." under the maneuver
+   list and in the smoke group are named for the aircraft's category
+   ("Apply to all Attack && strike") at run time. This is the smallest size;
+   it opens at 1280x960 and can be resized or maximized: the view grows,
+   the panel stays right, the aircraft list grows down (the maneuvers move
+   down with it), the second column stays at the top and OK and Cancel
+   move down with the bottom edge. */
+FLYBY_DLG_AIRCRAFT DIALOGEX 0, 0, 576, 398
+STYLE DS_SHELLFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX
+CAPTION "FLYBY2 Configure Aircraft"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    CONTROL         "",IDC_CV_VIEW,"FlyByAircraftView",WS_TABSTOP,7,7,250,364
+    LTEXT           "&View:",IDC_STATIC,7,379,22,8
+    COMBOBOX        IDC_CV_PRESET,30,377,62,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Distance:",IDC_STATIC,97,379,34,8
+    COMBOBOX        IDC_CV_DISTANCE,132,377,58,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "S&weep",IDC_CV_SWEEP,198,378,52,10
+
+    LTEXT           "&Aircraft:",IDC_STATIC,264,7,149,8
+    LISTBOX         IDC_CV_LIST,264,17,149,48,LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_BORDER | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Model:",IDC_CV_MODEL_LABEL,264,71,28,8
+    COMBOBOX        IDC_CV_MODEL,300,69,113,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX    "Include in the fl&yby",IDC_CV_FLIES,264,86,149,10
+    LTEXT           "Versions:",IDC_CV_VER_LABEL,264,100,34,8
+    AUTOCHECKBOX    "",IDC_CV_VER1,300,99,113,10
+    AUTOCHECKBOX    "",IDC_CV_VER2,300,111,113,10
+    LTEXT           "&Canopy:",IDC_CV_CANOPY_LABEL,264,127,34,8
+    COMBOBOX        IDC_CV_CANOPY,300,125,113,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    GROUPBOX        "Ma&neuvers it flies",IDC_CV_MAN_GROUP,264,141,149,250
+    CONTROL         "",IDC_CV_MANEUVERS,"SysListView32",
+                    LVS_REPORT | LVS_NOCOLUMNHEADER | LVS_SINGLESEL | LVS_SHOWSELALWAYS |
+                    WS_BORDER | WS_TABSTOP | WS_VSCROLL,271,152,135,202
+    LTEXT           "",IDC_CV_MAN_NOTE,271,358,135,8,SS_NOPREFIX
+    PUSHBUTTON      "",IDC_CV_MAN_APPLY,271,370,135,14
+
+    GROUPBOX        "Exhaust glow",IDC_CV_GROUP,420,7,149,92
+    AUTOCHECKBOX    "&Flicker",IDC_CV_FLICKER,427,19,100,10
+    LTEXT           "Col&or:",IDC_CV_GLOWCOL_LABEL,427,35,36,8
+    COMBOBOX        IDC_CV_GLOWCOL,464,33,98,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Blink:",IDC_CV_BLINK_LABEL,427,51,36,8
+    CONTROL         "",IDC_CV_BLINK,"msctls_trackbar32",TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP,464,48,72,14
+    LTEXT           "",IDC_CV_BLINK_VAL,537,51,25,8,SS_NOPREFIX
+    LTEXT           "&Swing:",IDC_CV_SWING_LABEL,427,67,36,8
+    CONTROL         "",IDC_CV_SWING,"msctls_trackbar32",TBS_HORZ | WS_TABSTOP,464,64,72,14
+    LTEXT           "",IDC_CV_SWING_VAL,537,67,25,8,SS_NOPREFIX
+    LTEXT           "Min s&teps:",IDC_CV_STEPS_LABEL,427,83,36,8
+    CONTROL         "",IDC_CV_STEPS,"msctls_trackbar32",TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP,464,80,72,14
+    LTEXT           "",IDC_CV_STEPS_VAL,537,83,25,8,SS_NOPREFIX
+
+    GROUPBOX        "Smoke and vapor",IDC_CV_SMOKE_GROUP,420,103,149,187
+    AUTOCHECKBOX    "Show smo&ke in the view",IDC_CV_SMOKE_SHOW,427,115,135,10
+    LTEXT           "R&ibbons:",IDC_CV_RIBBONS_LABEL,427,131,36,8
+    COMBOBOX        IDC_CV_RIBBONS,464,129,98,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Widt&h:",IDC_CV_WIDTH_LABEL,427,147,36,8
+    COMBOBOX        IDC_CV_WIDTH,464,145,98,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Smok&e:",IDC_CV_GAP_LABEL,427,163,36,8
+    CONTROL         "",IDC_CV_GAP,"msctls_trackbar32",TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP,464,160,72,14
+    LTEXT           "",IDC_CV_GAP_VAL,537,163,25,8,SS_NOPREFIX
+    LTEXT           "Behind:",IDC_CV_FROM_LABEL,427,179,36,8
+    COMBOBOX        IDC_CV_FROM,464,177,98,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Va&por:",IDC_CV_VGAP_LABEL,427,195,36,8
+    CONTROL         "",IDC_CV_VGAP,"msctls_trackbar32",TBS_HORZ | TBS_AUTOTICKS | WS_TABSTOP,464,192,72,14
+    LTEXT           "",IDC_CV_VGAP_VAL,537,195,25,8,SS_NOPREFIX
+    LTEXT           "",IDC_CV_SMOKE_NOTE,427,210,135,40,SS_NOPREFIX
+    PUSHBUTTON      "Apply to all aircraft",IDC_CV_SMOKE_ALL,427,252,135,14
+    PUSHBUTTON      "",IDC_CV_SMOKE_CAT,427,269,135,14
+
+    PUSHBUTTON      "&Reset this aircraft",IDC_CV_RESET,420,294,72,14
+    PUSHBUTTON      "Reset a&ll",IDC_CV_RESET_ALL,497,294,72,14
+    LTEXT           "",IDC_CV_NOTE,420,312,149,24,SS_NOPREFIX
+    DEFPUSHBUTTON   "OK",IDOK,465,377,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,519,377,50,14
+END

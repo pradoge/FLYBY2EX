@@ -48,12 +48,19 @@ int ArInitSmokeClass(ARSMOKECLASS *s)
 	return BI_OK;
 }
 
-int ArSetSmokeBoundingBox(ARSMOKECLASS *s,int stp[3],BIPOINT bbx[3])
+int ArSetSmokeBoundingBox(ARSMOKECLASS *s,int stp[3],BIPOINT bbx[2])
 {
 	int i;
 	for(i=0; i<3; i++)
 	{
 		s->stp[i]=BiLarger(1,stp[i]);
+	}
+	/* Two boxes, as aurora.h declares and as the callers pass: the step is
+	   stp[0] inside the first, stp[1] inside the second, stp[2] outside
+	   both. (A third box, which nothing uses, was read here from behind
+	   the caller's two.) */
+	for(i=0; i<2; i++)
+	{
 		s->bbx[i]=bbx[i];
 	}
 	return BI_OK;
@@ -514,6 +521,14 @@ static int ArInsSmokeTips(ARSMOKECLASS *cla,ARSMOKEINST *inst,int nEnd,int nSta,
 {
 	int n,m,stp;
 
+	/* The loops below that step n back over the nodes too young to draw
+	   stop at this piece's first node (n>m, n>nEnd). Without that, a piece
+	   whose nodes are all too young (smoke that has just begun) made them
+	   read the nodes before it, and before the first node of all the memory
+	   in front of the array, until a number there happened to end the
+	   loop. Nothing is drawn in that case either way, so the picture is
+	   the same. */
+
 	/* Experimental : Anti Smoke Trembling. Ribbon,Solid Smoke Only */
 	if(cla->sw & ARS_RIBBONSMOKE)
 	{
@@ -522,7 +537,7 @@ static int ArInsSmokeTips(ARSMOKECLASS *cla,ARSMOKEINST *inst,int nEnd,int nSta,
 		{
 			stp=ArInsSmokeStep(&inst->pth[m].axs.p,&eye->p,cla);
 			n=BiSmaller(nSta,m+stp);
-			while(cla->rbn.t0>ctim-inst->pth[n].t)
+			while(n>m && cla->rbn.t0>ctim-inst->pth[n].t)
 			{
 				n--;
 			}
@@ -541,7 +556,7 @@ static int ArInsSmokeTips(ARSMOKECLASS *cla,ARSMOKEINST *inst,int nEnd,int nSta,
 		{
 			stp=ArInsSmokeStep(&inst->pth[m].axs.p,&eye->p,cla);
 			n=BiSmaller(nSta,m+stp);
-			while(cla->sld.t0>ctim-inst->pth[n].t)
+			while(n>m && cla->sld.t0>ctim-inst->pth[n].t)
 			{
 				n--;
 			}
@@ -571,7 +586,7 @@ static int ArInsSmokeTips(ARSMOKECLASS *cla,ARSMOKEINST *inst,int nEnd,int nSta,
 	n=nSta;
 	if(cla->sw & ARS_WIRESMOKE)
 	{
-		while(cla->wir.t0>ctim-inst->pth[n].t)
+		while(n>nEnd && cla->wir.t0>ctim-inst->pth[n].t)
 		{
 			n--;
 		}
@@ -587,7 +602,7 @@ static int ArInsSmokeTips(ARSMOKECLASS *cla,ARSMOKEINST *inst,int nEnd,int nSta,
 	n=nSta;
 	if(cla->sw & ARS_TRAILSMOKE)
 	{
-		while(cla->trl.t0>ctim-inst->pth[n].t)
+		while(n>nEnd && cla->trl.t0>ctim-inst->pth[n].t)
 		{
 			n--;
 		}
@@ -603,7 +618,7 @@ static int ArInsSmokeTips(ARSMOKECLASS *cla,ARSMOKEINST *inst,int nEnd,int nSta,
 	n=nSta;
 	if(cla->sw & ARS_NETSMOKE)
 	{
-		while(cla->net.t0>ctim-inst->pth[n].t)
+		while(n>nEnd && cla->net.t0>ctim-inst->pth[n].t)
 		{
 			n--;
 		}

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "impulse.h"
+#include "bistr.h"
 
 typedef struct {
 	int bik,asc;
@@ -114,6 +115,6 @@ void BiSetWindowName(char str[])
 {
 	if(str!=NULL)
 	{
-		strncpy(BiWindowName,str,255);
+		BiStrCopy(BiWindowName,BI_ARRAY_SIZE(BiWindowName),str);
 	}
 }

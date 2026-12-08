@@ -211,6 +211,10 @@ typedef struct {
 	BIPOINT normal;
 	BIPOINT center;
 	int nVt,*vt,bright;
+	int glowOn;       /* FLYBY2 exhaust glow flicker: 0 = draw col as usual.     */
+	BICOLOR glowCol;  /* 1 = draw the hotter shade glowCol instead, lit the same  */
+	int glowSteps;    /* way, at least glowSteps 5-bit steps above col where it  */
+	                  /* is hotter (see BiSrfGlowColor in imodel.c).             */
 } BISRFPOLYGON;
 
 typedef struct {
@@ -735,6 +739,19 @@ void BiDrawLine2D(BIPOINTS *s1,BIPOINTS *s2,BICOLOR *c);
 void BiDrawPset2D(BIPOINTS *s,BICOLOR *c);
 void BiDrawCircle2D(BIPOINTS *s,long radx,long rady,BICOLOR *c);
 void BiDrawPolyg2D(int ns,BIPOINTS *s,BICOLOR *c);
+
+/* FLYBY2 2026-11: depth test for the software model renderer.
+   BiFlushDrawSrf still sorts a model's faces far-to-near, but each pixel is
+   painted only if the face is not behind what that same model has already
+   painted there.  key = a*sx + b*sy + c at screen pixel (sx,sy), larger =
+   nearer (1/z in perspective, -z in orthographic).  stamp changes for every
+   model drawn, so models never hide each other through the depth buffer. */
+typedef struct {
+	real a,b,c;
+	unsigned long stamp;
+} BIZPLANE;
+extern int BiZBufferMode;   /* BI_ON (default) or BI_OFF */
+extern void (*BiDrawPolyg2DZProc)(int ns,BIPOINTS *s,BICOLOR *c,BIZPLANE *zp);  /* set by a device layer that supports it */
 void BiDrawRect2D(BIPOINTS *s1,BIPOINTS *s2,BICOLOR *c);
 void BiDrawMarker2D(BIPOINTS *s,int mkType,BICOLOR *c);
 void BiDrawString2D(BIPOINTS *s,char *str,BICOLOR *c);

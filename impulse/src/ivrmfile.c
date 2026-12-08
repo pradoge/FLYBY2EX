@@ -5,6 +5,7 @@
 
 #include "impulse.h"
 #include "ivrmfile.h"
+#include "bistr.h"
 
 
 int BiVrmlOpen(char fn[]);
@@ -217,7 +218,7 @@ static VRMLFACE *BiGetNewFace(void)
 
 int BiVrmlOpen(char fn[])
 {
-	strcpy(vrmlFileName,fn);
+	BiStrCopy(vrmlFileName,BI_ARRAY_SIZE(vrmlFileName),fn);
 	nVlist=0;
 	vList=NULL;
 	vListBtm=NULL;
@@ -799,7 +800,7 @@ int BiVrmlClose(void)
 	if(BiVrmlMode==BI_ON && BiVrmlType==BIVRM_VRML)
 	{
 		BiVrmlMode=BI_OFF;
-		vf=fopen(vrmlFileName,"w");
+		vf=BiFileOpen(vrmlFileName,"w");
 		if(vf!=NULL)
 		{
 			BiVrmlWrite();
@@ -1224,7 +1225,7 @@ int BiVrml2Close(void)
 		}
 
 		BiVrmlMode=BI_OFF;
-		vf=fopen(vrmlFileName,"w");
+		vf=BiFileOpen(vrmlFileName,"w");
 		if(vf!=NULL)
 		{
 			BiVrml2Write();
@@ -1407,7 +1408,7 @@ int BiSrfClose(void)
 	if(BiVrmlMode==BI_ON && BiVrmlType==BIVRM_SRF)
 	{
 		BiVrmlMode=BI_OFF;
-		vf=fopen(vrmlFileName,"w");
+		vf=BiFileOpen(vrmlFileName,"w");
 		if(vf!=NULL)
 		{
 			BiSrfWrite();

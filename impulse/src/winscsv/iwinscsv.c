@@ -31,6 +31,7 @@ extern void GetSizeLimit(int *sizeLimitX,int *sizeLimitY);
 #include <windowsx.h>
 #include <scrnsave.h>
 #include "iwildcat.h"
+#include "../bistr.h"
 
 
 /* for compatibility */
@@ -56,51 +57,6 @@ void BiWinCheckMessage(char *msg)
 
 /*****************************************************************************
 
-   Save and Restore Wave Volume
-
-*****************************************************************************/
-
-
-int nWaveDevs=0;
-unsigned long *waveVolume=NULL;
-
-void SaveWaveVolume(void)
-{
-	nWaveDevs=waveOutGetNumDevs();
-	if(nWaveDevs>0)
-	{
-		waveVolume=(unsigned long *)malloc(sizeof(unsigned long)*nWaveDevs);
-		if(waveVolume!=NULL)
-		{
-			int i;
-			for(i=0; i<nWaveDevs; i++)
-			{
-				waveOutGetVolume((HWAVEOUT)i,&waveVolume[i]);
-			}
-		}
-	}
-}
-
-void RestoreWaveVolume(void)
-{
-	if(nWaveDevs>0 && waveVolume!=NULL)
-	{
-		int i;
-		for(i=0; i<nWaveDevs; i++)
-		{
-			waveOutSetVolume((HWAVEOUT)i,waveVolume[i]);
-		}
-		free(waveVolume);
-	}
-	nWaveDevs=0;
-	waveVolume=NULL;
-}
-
-
-
-
-/*****************************************************************************
-
    Functions called by scrnsave.lib
 
 *****************************************************************************/
@@ -116,7 +72,8 @@ static void LparamToCoord(int *x,int *y,LPARAM lPara);
 
 HINSTANCE BiCInst;
 HANDLE thread=NULL;
-int threadId;
+DWORD threadId;
+static void BiStopScreenSaverThread(void);
 
 LRESULT CALLBACK ScreenSaverProc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 {
@@ -126,19 +83,10 @@ LRESULT CALLBACK ScreenSaverProc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 	switch(msg)
 	{
 	case WM_CREATE:
-		if(thread!=NULL)
-		{
-			TerminateThread(thread,0);
-			ScSvTerminate();
-			thread=NULL;
-		}
-		if(nWaveDevs==0)
-		{
-			SaveWaveVolume();
-		}
-		strcpy(szAppName,"BI SCREEN SAVER");
+		BiStopScreenSaverThread();
+		BiStrCopy(szAppName,BI_ARRAY_SIZE(szAppName),"BI SCREEN SAVER");
 		BiOpenWindowForScreenSaver(w);
-		strcpy(szAppName,BiWindowName);
+		BiStrCopy(szAppName,BI_ARRAY_SIZE(szAppName),BiWindowName);
 		BiCInst=hMainInstance;
 		break;
 	case WM_ERASEBKGND:
@@ -154,7 +102,7 @@ LRESULT CALLBACK ScreenSaverProc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 			thread=CreateThread(NULL,0,
 			                    (LPTHREAD_START_ROUTINE)ScSvMain,
 			                    NULL,
-			                    STANDARD_RIGHTS_REQUIRED,
+			                    0,
 			                    &threadId);
 			if(thread!=NULL)
 			{
@@ -163,16 +111,7 @@ LRESULT CALLBACK ScreenSaverProc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 		}
 		return 0L;
 	case WM_DESTROY:
-		if(thread!=NULL)
-		{
-			TerminateThread(thread,0);
-			ScSvTerminate();
-			thread=NULL;
-		}
-		if(nWaveDevs>0)
-		{
-			RestoreWaveVolume();
-		}
+		BiStopScreenSaverThread();
 		break;
 	}
 	return DefScreenSaverProc(w,msg,wPara,lPara);
@@ -206,7 +145,6 @@ HWND BiWnd;
 static long winX,winY;
 
 static WCBMP dBuf;
-static HPALETTE WinGPal;
 
 static int BiFatalFlag=BI_OFF;
 /* depend */int BiFatal(void)
@@ -214,7 +152,29 @@ static int BiFatalFlag=BI_OFF;
 	return BiFatalFlag;
 }
 
+/* Ask the drawing thread to stop (it checks BiFatal() every frame), wait for
+   it to finish its frame, then free everything. The 1997 code killed the
+   thread with TerminateThread, which can leave it stopped in the middle of
+   anything (memory allocation included). TerminateThread stays only as a
+   last resort if the thread does not stop within 3 seconds. */
+static void BiStopScreenSaverThread(void)
+{
+	if(thread!=NULL)
+	{
+		BiFatalFlag=BI_ON;
+		if(WaitForSingleObject(thread,3000)!=WAIT_OBJECT_0)
+		{
+			TerminateThread(thread,0);
+		}
+		CloseHandle(thread);
+		thread=NULL;
+		ScSvTerminate();
+		BiFatalFlag=BI_OFF;
+	}
+}
+
 static void BiGenerateDrawBuffer(void);
+static void BiDrawPolyg2DZ(int ns,BIPOINTS *s,BICOLOR *c,BIZPLANE *zp);
 
 void BiOpenWindowForScreenSaver(HWND w)
 {
@@ -244,9 +204,6 @@ void BiOpenWindowForScreenSaver(HWND w)
 	SetBkMode(BiWndDc,TRANSPARENT);
 	SetPolyFillMode(BiWndDc,ALTERNATE);
 
-	SelectPalette(BiWndDc,WinGPal,FALSE);
-	RealizePalette(BiWndDc);
-
 	ReleaseDC(BiWnd,BiWndDc);
 }
 
@@ -255,81 +212,19 @@ void BiOpenWindow(long wx,long wy)
 	/* Nothing to do here */
 }
 
-static HPALETTE BiCreatePalette(HDC dc);
-
 static void BiGenerateDrawBuffer(void)
 {
 	HDC BiWndDc;
 
 	BiWndDc=GetDC(BiWnd);
 
-	WinGPal=BiCreatePalette(BiWndDc);
-	WcSetWinGPalette(WinGPal);
-	WcCreateBmp(&dBuf,BiWndDc,(int)winX,(int)winY,0);
+	/* 16-bit drawing buffer, as on any 16/24/32-bit display. (The 1997 code
+	   also built a 256-color palette for 8-bit displays.) */
+	WcCreateBmp(&dBuf,BiWndDc,(int)winX,(int)winY,16);
 
 	ReleaseDC(BiWnd,BiWndDc);
-}
 
-static HPALETTE BiCreatePalette(HDC WndDc)
-{
-	int i,n,r,g,b;
-	int base,gray;
-	HPALETTE org,neo;
-	LOGPALETTE *tmp;
-	PALETTEENTRY *ent;
-
-	tmp=(LOGPALETTE *)malloc(sizeof(WORD)*2+sizeof(PALETTEENTRY)*256);
-	if(tmp==NULL)
-	{
-		MessageBox(NULL,"Malloc Error (BiCreatePalette)",NULL,MB_APPLMODAL);
-		exit(1);
-	}
-
-	tmp->palVersion=0x300;
-	tmp->palNumEntries=256;
-	ent=tmp->palPalEntry;
-
-	org=CreateHalftonePalette(WndDc);
-
-	n=GetPaletteEntries(org,0,256,ent);
-
-	base=(n<40 ? n : 40);
-
-	for(r=0; r<6; r++)
-	{
-		for(g=0; g<6; g++)
-		{
-			for(b=0; b<6; b++)
-			{
-				i=g*36+r*6+b+base;
-				ent[i].peRed  =r*51;
-				ent[i].peGreen=g*51;
-				ent[i].peBlue =b*51;
-				ent[i].peFlags=0;
-			}
-		}
-	}
-
-	base+=216;
-	gray=256-base;
-	for(i=0; i<gray; i++)
-	{
-		ent[base+i].peRed  =i*255/gray;
-		ent[base+i].peGreen=i*255/gray;
-		ent[base+i].peBlue =i*255/gray;
-		ent[base+i].peFlags=0;
-	}
-
-	DeleteObject(org);
-	neo=CreatePalette(tmp);
-	free(tmp);
-
-	if(neo==NULL)
-	{
-		MessageBox(NULL,"Can't Create Palette (BiCreatePalette)",NULL,MB_APPLMODAL);
-		exit(1);
-	}
-	return neo;
+	BiDrawPolyg2DZProc=BiDrawPolyg2DZ;
 }
 
 static void BiResizeDrawBuffer(int w,int h)
@@ -344,7 +239,7 @@ static void BiResizeDrawBuffer(int w,int h)
 	WcDeleteBmp(&dBuf);
 
 	BiWndDc=GetDC(BiWnd);
-	WcCreateBmp(&dBuf,BiWndDc,w,h,0);
+	WcCreateBmp(&dBuf,BiWndDc,w,h,16);
 	ReleaseDC(BiWnd,BiWndDc);
 }
 
@@ -548,7 +443,7 @@ void BiUpdateDevice(void)
 	{
 		if(msg.message==WM_KEYDOWN)
 		{
-			AddKeyToBuffer(msg.wParam);
+			AddKeyToBuffer((int)msg.wParam);
 		}
 		TranslateMessage(&msg);
 		DispatchMessage(&msg);
@@ -746,6 +641,42 @@ CLIPPING:
 	BiPopTmpStack(stk);
 }
 
+
+/* FLYBY2 2026-11: polygon fill with the model depth test (see BIZPLANE in impulse.h) */
+static WCZBUF BiZBuf={NULL,NULL,0,0};
+
+static void BiDrawPolyg2DZ(int ns,BIPOINTS *s,BICOLOR *c,BIZPLANE *zp)
+{
+	unsigned long stk;
+	int i,nsNew;
+	BIPOINTS *sNew;
+
+	for(i=0; i<ns; i++)
+	{
+		if(!BIINBOUND(&s[i]))
+		{
+			goto CLIPPING;
+		}
+	}
+	if(ns>0)
+	{
+		WcSetRegion(&dBuf,ns,(WCPNT *)s);
+		WcPaintRegionZ(&dBuf,(WCCOLOR *)c,&BiZBuf,zp->stamp,zp->a,zp->b,zp->c);
+	}
+	return;
+
+CLIPPING:
+	sNew=BiPushTmpStack(&stk,sizeof(BIPOINTS)*ns*4);
+	BiWinSetClipScrnRect();
+	if(sNew!=NULL && BiClipPolygScrn(&nsNew,sNew,ns,s)==BI_IN && nsNew>0)
+	{
+		WcSetRegion(&dBuf,nsNew,(WCPNT *)sNew);
+		WcPaintRegionZ(&dBuf,(WCCOLOR *)c,&BiZBuf,zp->stamp,zp->a,zp->b,zp->c);
+	}
+	BiWinResetClipScrnRect();
+	BiPopTmpStack(stk);
+}
+
 void BiDrawRect2D(BIPOINTS *s1,BIPOINTS *s2,BICOLOR *c)
 {
 	BIPOINTS a1,a2;
@@ -803,7 +734,7 @@ void BiDrawString2D(BIPOINTS *s,char *str,BICOLOR *c)
 		HFONT stk;
 		stk=SelectObject(dBuf.dc,GetStockObject(SYSTEM_FIXED_FONT));
 		SetTextColor(dBuf.dc,COLOR(c));
-		TextOut(dBuf.dc,(int)s->x,(int)s->y-16,(LPCSTR)str,strlen(str));
+		TextOut(dBuf.dc,(int)s->x,(int)s->y-16,(LPCSTR)str,(int)strlen(str));
 		SelectObject(dBuf.dc,stk);
 	}
 }
@@ -821,7 +752,7 @@ void BiDrawText2D(BIPOINTS *s,char *str[],int h,int v,BICOLOR *c)
 	sHei=0;
 	for(i=0; str[i]!=NULL; i++)
 	{
-		sWid=BiLarger(strlen(str[i]),(unsigned long)sWid);
+		sWid=(long)BiLarger((unsigned long)strlen(str[i]),(unsigned long)sWid);
 		sHei++;
 	}
 
@@ -1017,7 +948,7 @@ void BiConstrainFileName(char neo[],char org[])
 
 	if(neo!=org)
 	{
-		strcpy(neo,org);
+		BiStrCopy(neo,BI_PATH_LEN,org);
 	}
 
 	if(neo[0]=='\\' && neo[1]=='\\')

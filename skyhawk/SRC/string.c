@@ -26,7 +26,7 @@ void SkStringTail(char *l)
 	unsigned int chr;
 	int i,cut,len;
 
-	len=strlen(l);
+	len=(int)strlen(l);
 	cut=0;
 	for(i=0; i<len; i++)
 	{

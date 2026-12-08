@@ -11,6 +11,7 @@
 #include <windowsx.h>
 
 #include "wimpulse.h"
+#include "../bistr.h"
 
 
 
@@ -370,7 +371,7 @@ void BiUpdateDevice(void)
 
 			if(msg.message==WM_KEYDOWN)
 			{
-				AddKeyToBuffer(msg.wParam);
+				AddKeyToBuffer((int)msg.wParam);
 			}
 			TranslateMessage(&msg);
 			DispatchMessage(&msg);
@@ -384,7 +385,7 @@ void BiUpdateDevice(void)
 		{
 			if(msg.message==WM_KEYDOWN)
 			{
-				AddKeyToBuffer(msg.wParam);
+				AddKeyToBuffer((int)msg.wParam);
 			}
 			TranslateMessage(&msg);
 			DispatchMessage(&msg);
@@ -616,10 +617,10 @@ int PASCAL WinMain(HINSTANCE inst,HINSTANCE dumb,LPSTR param,int show)
 	int ac;
 	char *av[128],tmp[256],prog[260];
 
-	strcpy(prog,"Unknown");
+	BiStrCopy(prog,BI_ARRAY_SIZE(prog),"Unknown");
 	GetModuleFileName(inst,prog,260);
 
-	strncpy(tmp,param,256);
+	BiStrCopy(tmp,BI_ARRAY_SIZE(tmp),param);
 	av[0]=prog;
 	BiArguments(&ac,av+1,126,tmp);
 	return main(ac+1,av);

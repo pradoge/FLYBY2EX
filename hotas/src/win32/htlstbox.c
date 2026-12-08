@@ -103,10 +103,11 @@ static int HtGetSelection(HWND dlg)
 	case HTLB_PLURAL:
 		return HtGetSelPlural(dlg);
 	}
+	return HT_NO;
 }
 
 
-BOOL CALLBACK HtListBoxProc(HWND dlg,UINT msg,WPARAM wPara,LPARAM lPara)
+INT_PTR CALLBACK HtListBoxProc(HWND dlg,UINT msg,WPARAM wPara,LPARAM lPara)
 {
 	switch(msg)
 	{

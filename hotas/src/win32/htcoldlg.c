@@ -17,7 +17,7 @@ extern HWND BiWnd;
 static char *caption;
 
 
-static UINT APIENTRY CCHookProc(HWND hdlg,UINT msg,WPARAM wp,LPARAM lp)
+static UINT_PTR CALLBACK CCHookProc(HWND hdlg,UINT msg,WPARAM wp,LPARAM lp)
 {
 	if(msg==WM_INITDIALOG && caption!=NULL)
 	{

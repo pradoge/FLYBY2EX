@@ -569,7 +569,7 @@ static void BiGetStartPoint(BIPOINT *cur,BI3DFONT *fnt,char *str,int h,int v)
 	{
 	default:
 	case BIMG_CENTER:
-		sl=strlen(str);
+		sl=(int)strlen(str);
 		wid=fnt->wid*(real)sl;
 		cur->x=-(wid/2.0F)+fnt->wid/2.0F;
 		break;
@@ -577,7 +577,7 @@ static void BiGetStartPoint(BIPOINT *cur,BI3DFONT *fnt,char *str,int h,int v)
 		cur->x=fnt->wid/2.0F;
 		break;
 	case BIMG_RIGHT:
-		sl=strlen(str);
+		sl=(int)strlen(str);
 		wid=fnt->wid*(real)sl;
 		cur->x=-wid+fnt->wid/2.0F;
 		break;
@@ -627,7 +627,7 @@ static void BiGetTextStartPoint(BIPOINT *sta,BIPOINT *cr,BI3DFONT *fnt,BIPOSATT 
 	tw=0;
 	for(th=0; str[th]!=NULL; th++)
 	{
-		tw=BiLarger((unsigned)tw,strlen(str[th]));
+		tw=(int)BiLarger((size_t)tw,strlen(str[th]));
 	}
 
 

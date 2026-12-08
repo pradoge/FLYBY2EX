@@ -6,6 +6,7 @@
 
 #include "impulse.h"
 #include "iutil.h"
+#include "bistr.h"
 
 static char *BiStrtok(char **src);
 
@@ -19,7 +20,7 @@ void BiArguments(int *ac,char *av[],int mxac,char *src)
 		src++;
 	}
 
-	len=strlen(src)-1;
+	len=(int)strlen(src)-1;
 	while(len>=0 && isprint(src[len])==0)
 	{
 		src[len]=0;
@@ -76,7 +77,7 @@ int BiCommandNumber(int *cmd,char *in,char *lst[])
 	int i,l;
 	for(i=0; lst[i]!=NULL; i++)
 	{
-		l=strlen(lst[i]);
+		l=(int)strlen(lst[i]);
 		if(strncmp(in,lst[i],l)==0)
 		{
 			*cmd=i;
@@ -91,7 +92,7 @@ int BiSeparatePathFile(char *pth,char *fil,char *org)
 {
 	char tmp[256],*seekPtr,*cutPtr;
 
-	strcpy(tmp,org);
+	BiStrCopy(tmp,BI_ARRAY_SIZE(tmp),org);
 	cutPtr=tmp;
 
 	/* Skip Drive Name */
@@ -110,10 +111,10 @@ int BiSeparatePathFile(char *pth,char *fil,char *org)
 	}
 
 	/* cutPtr points *tmp  or after ':' or after last '\\' */
-	strcpy(fil,cutPtr);
+	BiStrCopy(fil,BI_PATH_LEN,cutPtr);
 
 	*cutPtr = 0;
-	strcpy(pth,tmp);
+	BiStrCopy(pth,BI_PATH_LEN,tmp);
 	return BI_OK;
 }
 
@@ -200,7 +201,7 @@ char *BiGetStringFunc(char *str,int x)
 	case FROM_STRING:
 		if(StringFunc->iStr[StringFunc->nStr]!=NULL)
 		{
-			strncpy(str,StringFunc->iStr[StringFunc->nStr],x);
+			BiStrCopy(str,(size_t)x,StringFunc->iStr[StringFunc->nStr]);
 			StringFunc->nStr++;
 			return str;
 		}
@@ -210,6 +211,7 @@ char *BiGetStringFunc(char *str,int x)
 			return NULL;
 		}
 	}
+	return NULL;
 }
 /* <<<<Load From String Extension<<<<} */
 
