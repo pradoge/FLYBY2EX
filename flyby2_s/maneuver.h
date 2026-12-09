@@ -98,6 +98,14 @@ typedef struct
 extern const FLYBY_MANEUVER FlyByManeuver[];
 extern const int FlyByNumManeuver;
 
+/* The most maneuvers the table (maneuver_table.h) may have, and the most
+   steps one of them may have: the list the programs fly and edit from
+   (mantable.h) has room for that. maneuver.c checks the table against both
+   when it is compiled: a table that has outgrown one stops the build
+   instead of losing its end (19-1). */
+#define FLYBY_MANEUVER_MAX_BUILTIN 64
+#define FLYBY_MANEUVER_MAX_STEPS   128
+
 /* One frame of flight time in the 1997 build (flyby2_s.c PassedTime). */
 #define FLYBY_FRAME_TIME 0.1F
 

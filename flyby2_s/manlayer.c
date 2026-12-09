@@ -13,6 +13,14 @@
 #include "mantable.h"
 #include "manlayer.h"
 
+/* An aircraft's list of maneuver keys in the settings (settings.h) must hold
+   every maneuver's key, and the two key lengths must be the same. If the
+   build stops on one of the next two lines (Visual C++: error C2118,
+   "negative subscript"), raise FLYBY_NO_MANEUVERS_LEN, or bring
+   FLYBY_MANEUVER_KEY_LEN and MT_KEY_LEN in step. */
+typedef char FlyByManeuverKeysFit[FLYBY_NO_MANEUVERS_LEN>MT_MAX_MANEUVER*MT_KEY_LEN ? 1 : -1];
+typedef char FlyByManeuverKeyLenSame[FLYBY_MANEUVER_KEY_LEN==MT_KEY_LEN ? 1 : -1];
+
 const FLYBY_MANEUVER *FlyByManeuverShipped(const char *key)
 {
 	int i;
@@ -426,7 +434,7 @@ int FlyByManeuverLayerWrite(FLYBY_SETTINGS *s,const MTLIST *lst)
 	static char out[FLYBY_SETTINGS_MAX_EXTRA];
 	FLYBY_MANLAYER_INFO info;
 	FLYBY_MANOUT o;
-	static MTLIST check;   /* ~100 KB: not on the stack */
+	static MTLIST check;   /* big: not on the stack */
 	int i,k;
 
 	o.buf=out;

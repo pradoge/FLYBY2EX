@@ -761,6 +761,10 @@ real FlyBySceneLift(const FLYBY_SCENE_DEF *def,real *lowest)
 #define S_FOLLOW(t,behind,above,sec)     {FLYBY_SCENE_FOLLOW,{FLYBY_STEP_AHEAD,0.0F,0,1,0.0F,0.0F},(t),(real)(behind),(real)(above),0.0F,(real)(sec)}
 #define S_FORM(t,back,right,above,sec)   {FLYBY_SCENE_FORM,{FLYBY_STEP_AHEAD,0.0F,0,1,0.0F,0.0F},(t),(real)(back),(real)(right),(real)(above),(real)(sec)}
 #define FS_COUNT(x)          ((int)(sizeof(x)/sizeof((x)[0])))
+/* An aircraft's step count in the table. More than FLYBY_SCENE_MAX_STEPS
+   steps stop the build where the count is used (Visual C++: error C2118,
+   "negative subscript"): raise FLYBY_SCENE_MAX_STEPS (scene.h). */
+#define FS_STEPS(x)          (FS_COUNT(x)+0*(int)sizeof(char[FS_COUNT(x)<=FLYBY_SCENE_MAX_STEPS ? 1 : -1]))
 
 /* CHASE. The defender flies a full circle to the left beside the field
    center, reverses over the center and flies a half circle to the right.
@@ -831,25 +835,31 @@ const FLYBY_SCENE_DEF FlyBySceneTable[]=
 {
 	{"CHASE","Tail chase: full circle and reversal",0,150.0F,500.0F,50.0F,199.0F,0,2,
 		{
-			{"Defender","F14",0,0.0F,0.0F,0.0F,0,0,FS_COUNT(FsChaseDefender),FsChaseDefender},
-			{"Attacker","SU27",0,220.0F,30.0F,10.0F,0,0,FS_COUNT(FsChaseAttacker),FsChaseAttacker}
+			{"Defender","F14",0,0.0F,0.0F,0.0F,0,0,FS_STEPS(FsChaseDefender),FsChaseDefender},
+			{"Attacker","SU27",0,220.0F,30.0F,10.0F,0,0,FS_STEPS(FsChaseAttacker),FsChaseAttacker}
 		}
 	},
 	{"COBRA_SWAP","Cobra overshoot: the roles swap",0,150.0F,500.0F,50.0F,199.0F,1,2,
 		{
-			{"Su-27","SU27",0,0.0F,0.0F,0.0F,0,0,FS_COUNT(FsSwapSu27),FsSwapSu27},
-			{"F-14","F14",0,200.0F,0.0F,25.0F,0,0,FS_COUNT(FsSwapF14),FsSwapF14}
+			{"Su-27","SU27",0,0.0F,0.0F,0.0F,0,0,FS_STEPS(FsSwapSu27),FsSwapSu27},
+			{"F-14","F14",0,200.0F,0.0F,25.0F,0,0,FS_STEPS(FsSwapF14),FsSwapF14}
 		}
 	},
 	{"ESCORT","Bomber with two escorts",0,150.0F,850.0F,150.0F,300.0F,1,3,
 		{
-			{"Bomber","B2",0,0.0F,0.0F,0.0F,0,0,FS_COUNT(FsEscortBomber),FsEscortBomber},
-			{"Escort 1","SU27",0,170.0F,90.0F,25.0F,0,0,FS_COUNT(FsEscortRight),FsEscortRight},
-			{"Escort 2","SU27",0,200.0F,-110.0F,-20.0F,0,0,FS_COUNT(FsEscortLeft),FsEscortLeft}
+			{"Bomber","B2",0,0.0F,0.0F,0.0F,0,0,FS_STEPS(FsEscortBomber),FsEscortBomber},
+			{"Escort 1","SU27",0,170.0F,90.0F,25.0F,0,0,FS_STEPS(FsEscortRight),FsEscortRight},
+			{"Escort 2","SU27",0,200.0F,-110.0F,-20.0F,0,0,FS_STEPS(FsEscortLeft),FsEscortLeft}
 		}
 	}
 };
 const int FlyByNumScene=FS_COUNT(FlyBySceneTable);
+
+/* The table must fit FLYBY_SCENE_MAX_BUILTIN (scene.h): the list of scenes
+   (scenelayer.h) has room for that many built-in ones. If the build stops
+   on the next line (Visual C++: error C2118, "negative subscript"), the
+   table has outgrown it: raise FLYBY_SCENE_MAX_BUILTIN. */
+typedef char FlyBySceneTableFits[sizeof(FlyBySceneTable)/sizeof(FlyBySceneTable[0])<=FLYBY_SCENE_MAX_BUILTIN ? 1 : -1];
 
 const FLYBY_SCENE_DEF *FlyBySceneFind(const char *key)
 {

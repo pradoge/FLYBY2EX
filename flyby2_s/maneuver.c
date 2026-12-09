@@ -100,6 +100,24 @@ const FLYBY_MANEUVER FlyByManeuver[]=
 {
 #include "maneuver_table.h"
 };
+
+/* The table and every maneuver's steps must fit (maneuver.h). If the build
+   stops in the lines below or in maneuver_table.h (Visual C++: error C2118,
+   "negative subscript"), the table has more than FLYBY_MANEUVER_MAX_BUILTIN
+   maneuvers, or the maneuver named there has more than
+   FLYBY_MANEUVER_MAX_STEPS steps: raise that number. */
+typedef char FlyByManeuverTableFits[sizeof(FlyByManeuver)/sizeof(FlyByManeuver[0])<=FLYBY_MANEUVER_MAX_BUILTIN ? 1 : -1];
+#undef MANEUVER
+#undef MANEUVER_AT
+#undef MANEUVER_H
+#undef MANEUVER_AT_H
+#define FLYBY_STEPS_FIT(key) typedef char FlyByStepsFit_##key[sizeof(FlyByStep_##key)/sizeof(FlyByStep_##key[0])<=FLYBY_MANEUVER_MAX_STEPS ? 1 : -1];
+#define MANEUVER(key,name) FLYBY_STEPS_FIT(key)
+#define MANEUVER_AT(key,name,height) FLYBY_STEPS_FIT(key)
+#define MANEUVER_H(key,name) FLYBY_STEPS_FIT(key)
+#define MANEUVER_AT_H(key,name,height) FLYBY_STEPS_FIT(key)
+#include "maneuver_table.h"
+#undef FLYBY_STEPS_FIT
 #undef AHEAD
 #undef PITCH
 #undef BANK

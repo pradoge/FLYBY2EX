@@ -60,7 +60,7 @@ void FlyByStepFly(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye,const FLYBY_STEP *st
 void FlyByFlownFly(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye,const FLYBY_MANEUVER *man);
 /***************************************************************************/
 
-#define MAX_N_AIRCRAFT 64
+#define MAX_N_AIRCRAFT FLYBY_MAX_MODELS   /* every version of every aircraft (lineup.h): never too few */
 int nFld;
 BIFIELD fld[1];
 int nAir;

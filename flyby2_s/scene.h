@@ -31,7 +31,10 @@
    the path bends). An aircraft can instead smoke the whole time. */
 
 #define FLYBY_SCENE_MAX_AIRCRAFT  3
-#define FLYBY_SCENE_MAX_STEPS     40     /* per aircraft */
+#define FLYBY_SCENE_MAX_STEPS     128    /* per aircraft */
+#define FLYBY_SCENE_MAX_BUILTIN   128    /* scenes in FlyBySceneTable[]. scene.c checks the table against this
+                                           and every aircraft's steps against FLYBY_SCENE_MAX_STEPS when it is
+                                           compiled: a table that has outgrown one stops the build (19-1) */
 #define FLYBY_SCENE_MAX_FRAMES    3000   /* a scene ends after this many frames (5 min of flight) */
 #define FLYBY_SCENE_HISTORY       64     /* frames of each aircraft's path that are kept (6.3 s) */
 #define FLYBY_SCENE_MAX_BEHIND    500.0F /* FOLLOW: farthest station behind the other aircraft, m */

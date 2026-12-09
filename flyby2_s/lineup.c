@@ -59,6 +59,11 @@ const FLYBY_AIRCRAFT FlyByAircraft[]=
 
 const int FlyByNumAircraft=sizeof(FlyByAircraft)/sizeof(FlyByAircraft[0]);
 
+/* The table must fit FLYBY_MAX_AIRCRAFT (lineup.h). If the build stops on
+   the next line (Visual C++: error C2118, "negative subscript"), the lineup
+   has outgrown it: raise FLYBY_MAX_AIRCRAFT. */
+typedef char FlyByLineupFits[sizeof(FlyByAircraft)/sizeof(FlyByAircraft[0])<=FLYBY_MAX_AIRCRAFT ? 1 : -1];
+
 /* Categories (9d): the name shown in Configure aircraft, and the built-in
    maneuvers an aircraft of that category does not fly unless ticked
    (AddManeuvers= in the settings file). Fighters, attack aircraft and the

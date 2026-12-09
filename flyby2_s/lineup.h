@@ -26,8 +26,16 @@ enum
 	FLYBY_NUM_CATEGORY
 };
 
-#define FLYBY_MAX_AIRCRAFT         64
+/* The most entries FlyByAircraft[] may have. Every array that holds
+   something per aircraft is this long (settings.h, configurator.c,
+   flyby2_s.c), and lineup.c checks the table against it when it is
+   compiled: a lineup that has outgrown it stops the build there instead of
+   losing its end (19-1). 128: the final lineup is 93 entries, 126 with the
+   aircraft set aside for a revisit. */
+#define FLYBY_MAX_AIRCRAFT         128
 #define FLYBY_MODELS_PER_AIRCRAFT  2
+/* The most models there can be: every version of every aircraft. */
+#define FLYBY_MAX_MODELS           (FLYBY_MAX_AIRCRAFT*FLYBY_MODELS_PER_AIRCRAFT)
 
 typedef struct
 {

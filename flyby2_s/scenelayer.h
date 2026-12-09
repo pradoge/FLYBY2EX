@@ -62,7 +62,10 @@
 
 #define FLYBY_SCENELAYER_KEY_LEN    32
 #define FLYBY_SCENELAYER_NAME_LEN   48
-#define FLYBY_SCENELAYER_MAX_SCENE  32
+#define FLYBY_SCENELAYER_MAX_OWN    64   /* room kept for your own scenes */
+#define FLYBY_SCENELAYER_MAX_SCENE  (FLYBY_SCENE_MAX_BUILTIN+FLYBY_SCENELAYER_MAX_OWN)   /* built-in and
+                                         your own together: every built-in scene fits (scene.c checks the
+                                         table), and at least MAX_OWN of yours */
 #define FLYBY_SCENELAYER_MAX_BAD    16
 
 /* The camera's distance from the field center: a choice of three (user,

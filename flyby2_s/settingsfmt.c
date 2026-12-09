@@ -643,7 +643,7 @@ static char *FlyBySettingsTrim(char *str)
 
 int FlyBySettingsParse(FLYBY_SETTINGS *s,const char *text,int len)
 {
-	char line[2048],section[64];   /* a long NoManeuvers= list fits */
+	char line[FLYBY_SETTINGS_LINE_LEN],section[64];   /* a long NoManeuvers= list fits */
 	int pos=0;
 
 	FlyBySettingsDefaults(s);
@@ -751,7 +751,7 @@ int FlyBySettingsParse(FLYBY_SETTINGS *s,const char *text,int len)
 		eq=strchr(p,'=');
 		if(eq!=NULL)
 		{
-			char nameBuf[256],valueBuf[2048];
+			char nameBuf[256],valueBuf[FLYBY_SETTINGS_LINE_LEN];
 			*eq=0;
 			BiStrCopy(nameBuf,sizeof(nameBuf),p);
 			BiStrCopy(valueBuf,sizeof(valueBuf),eq+1);
@@ -1016,7 +1016,7 @@ static void FlyBySettingsPutExtra(FLYBY_SETTINGS_OUT *o,const FLYBY_SETTINGS *s,
 		}
 		if((size_t)(tab-p)==strlen(section) && strncmp(p,section,(size_t)(tab-p))==0)
 		{
-			char line[2048];
+			char line[FLYBY_SETTINGS_LINE_LEN];
 			size_t n=(size_t)(end-tab-1);
 			if(n>=sizeof(line))
 			{
@@ -1080,7 +1080,7 @@ static int FlyBySettingsKnownSection(const char *section,size_t n)
    each section once, in the order first seen, its lines as they were. */
 static void FlyBySettingsPutKeyed(FLYBY_SETTINGS_OUT *o,const char *text,const char *head)
 {
-	char line[2048];
+	char line[FLYBY_SETTINGS_LINE_LEN];
 	const char *p=text;
 	while(*p!=0)
 	{
@@ -1125,7 +1125,7 @@ static void FlyBySettingsPutKeyed(FLYBY_SETTINGS_OUT *o,const char *text,const c
 int FlyBySettingsFormat(const FLYBY_SETTINGS *s,char *buf,int bufSize)
 {
 	FLYBY_SETTINGS_OUT o;
-	char line[2048];
+	char line[FLYBY_SETTINGS_LINE_LEN];
 	int i;
 	const char *p;
 

@@ -8,8 +8,11 @@
 
 #define MT_KEY_LEN      32
 #define MT_NAME_LEN     48
-#define MT_MAX_MANEUVER 64
-#define MT_MAX_STEP     64
+#define MT_MAX_OWN      64   /* room kept for your own maneuvers */
+#define MT_MAX_MANEUVER (FLYBY_MANEUVER_MAX_BUILTIN+MT_MAX_OWN)   /* built-in and your own together:
+                             every built-in maneuver fits (maneuver.c checks the table), and at
+                             least MT_MAX_OWN of yours */
+#define MT_MAX_STEP     FLYBY_MANEUVER_MAX_STEPS
 
 #define MT_MAX_DIST     20000.0   /* meters, one AHEAD step */
 #define MT_MAX_ANGLE    (65536L*10L)

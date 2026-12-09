@@ -55,9 +55,14 @@ typedef struct
 /* [Aircraft.KEY] NoManeuvers=KEY,KEY,...: maneuver keys (maneuver_table.h)
    that aircraft never flies. AddManeuvers=KEY,... (9d): built-in maneuvers
    its category leaves out by default (lineup.c) that it flies anyway.
-   Kept as text so a key the current table doesn't have is not lost. */
-#define FLYBY_NO_MANEUVERS_LEN       1024
+   Kept as text so a key the current table doesn't have is not lost.
+   A list holds every maneuver's key: more than 128 maneuvers x 32
+   characters (manlayer.c checks it against mantable.h when it is compiled).
+   FLYBY_SETTINGS_LINE_LEN: the longest line of the file that is read and
+   written whole, such a list with its note. */
+#define FLYBY_NO_MANEUVERS_LEN       4160
 #define FLYBY_MANEUVER_KEY_LEN       32
+#define FLYBY_SETTINGS_LINE_LEN      (FLYBY_NO_MANEUVERS_LEN+256)
 
 /* One aircraft's smoke and vapor ([Aircraft.KEY], Bucket 14; smoke.h).
    -1 in a field = the default. Both versions of a two-model aircraft share
