@@ -10,6 +10,7 @@
 
 #include <windowsx.h>
 #include "iwildcat.h"
+#include "../bistr.h"
 
 
 /***
@@ -434,7 +435,7 @@ void BiDrawString2D(BIPOINTS *s,char *str,BICOLOR *c)
 			}
 
 			SetTextColor(BiDBuf.dc,COLOR(c));
-			TextOut(BiDBuf.dc,(int)s->x,(int)s->y,(LPCSTR)str,strlen(str));
+			TextOut(BiDBuf.dc,(int)s->x,(int)s->y,(LPCSTR)str,(int)strlen(str));
 			SelectObject(BiDBuf.dc,stk);
 		}
 	}
@@ -451,7 +452,7 @@ void BiDrawText2D(BIPOINTS *s,char *str[],int h,int v,BICOLOR *c)
 	sHei=0;
 	for(i=0; str[i]!=NULL; i++)
 	{
-		sWid=BiLarger(strlen(str[i]),(unsigned long)sWid);
+		sWid=(long)BiLarger(strlen(str[i]),(size_t)sWid);
 		sHei++;
 	}
 
@@ -614,7 +615,7 @@ void BiConstrainFileName(char neo[],char org[])
 
 	if(neo!=org)
 	{
-		strcpy(neo,org);
+		BiStrCopy(neo,BI_PATH_LEN,org);
 	}
 
 	if(neo[0]=='\\' && neo[1]=='\\')

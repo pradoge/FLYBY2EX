@@ -5,6 +5,7 @@
 
 #include "impulse.h"
 #include "irender.h"
+#include "bistr.h"
 
 
 
@@ -66,7 +67,7 @@ int BiRenderOpen(char *fn,int t,int wid,int hei)
 		BiRenderResetProjection(&BiPrj);
 		BiRenderResetEyePosition();
 
-		strcpy(fnm,fn);
+		BiStrCopy(fnm,BI_ARRAY_SIZE(fnm),fn);
 		type=t;
 
 		BiRendLinkFlag=BI_ON;

@@ -9,6 +9,7 @@
 #include <impulse.h>
 #include "hotas.h"
 #include "resource.h"
+#include <bistr.h>
 
 
 extern HWND BiWnd;
@@ -64,13 +65,13 @@ static void HtSetNumber(HWND dlg)
 		switch(InputMode)
 		{
 		case HTNUM_INTEGER:
-			sprintf(tmp,"%d",INum[i]);
+			snprintf(tmp,BI_ARRAY_SIZE(tmp),"%d",INum[i]);
 			break;
 		case HTNUM_REAL:
-			sprintf(tmp,"%.2f",FNum[i]);
+			snprintf(tmp,BI_ARRAY_SIZE(tmp),"%.2f",FNum[i]);
 			break;
 		case HTNUM_ANGLE:
-			sprintf(tmp,"%.2f",FNum[i]);
+			snprintf(tmp,BI_ARRAY_SIZE(tmp),"%.2f",FNum[i]);
 			break;
 		}
 
@@ -109,7 +110,7 @@ static void HtOnInitNumber(HWND dlg)
 	HtSetNumber(dlg);
 }
 
-BOOL CALLBACK HtInputNumberProc(HWND dlg,UINT msg,WPARAM wPara,LPARAM lPara)
+INT_PTR CALLBACK HtInputNumberProc(HWND dlg,UINT msg,WPARAM wPara,LPARAM lPara)
 {
 	switch(msg)
 	{

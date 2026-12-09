@@ -8,6 +8,7 @@
 
 #include "hotas.h"
 #include "resource.h"
+#include <bistr.h>
 
 
 /* Blue Impulse Library Interface **************************************/
@@ -72,7 +73,7 @@ void HtStartSetMenu(char *tit[])
 	for(i=0; i<HtNTitle; i++)
 	{
 		HtTitle[i].mn=CreatePopupMenu();
-		strcpy(HtTitle[i].str,tit[i]);
+		BiStrCopy(HtTitle[i].str,BI_ARRAY_SIZE(HtTitle[i].str),tit[i]);
 	}
 }
 
@@ -88,7 +89,7 @@ void HtEndSetMenu(void)
 	int i;
 	for(i=0; i<HtNTitle; i++)
 	{
-		AppendMenu(BiMenu,MF_ENABLED|MF_POPUP,(UINT)HtTitle[i].mn,HtTitle[i].str);
+		AppendMenu(BiMenu,MF_ENABLED|MF_POPUP,(UINT_PTR)HtTitle[i].mn,HtTitle[i].str);
 	}
 	if(BiWnd!=NULL)
 	{
@@ -120,11 +121,11 @@ void HtSetMenuItem(int n,char *str,char key,void (*f)(void))
 			id=HtGetUniqId();
 			if(key!=0)
 			{
-				sprintf(tmp,"%s(&%c)",str,key);
+				snprintf(tmp,BI_ARRAY_SIZE(tmp),"%s(&%c)",str,key);
 			}
 			else
 			{
-				strcpy(tmp,str);
+				BiStrCopy(tmp,BI_ARRAY_SIZE(tmp),str);
 			}
 			AppendMenu(HtTitle[n-1].mn,MF_ENABLED|MF_STRING,id,tmp);
 			neo->id=id;
@@ -239,7 +240,7 @@ void HtEventLoop(void)
 			{
 				if(0<=msg.wParam && msg.wParam<0x80)
 				{
-					bikey=BiWinVirtualKeyToKeyCode(msg.wParam);
+					bikey=BiWinVirtualKeyToKeyCode((int)msg.wParam);
 					HtExecShortCut(bikey);
 				}
 			}
@@ -366,7 +367,7 @@ int HtWindowFunc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 	switch(msg)
 	{
 	case WM_COMMAND:
-		HtExecMenuFunction(wPara);
+		HtExecMenuFunction((int)wPara);
 		break;
 	case WM_LBUTTONDBLCLK:
 	case WM_LBUTTONDOWN:

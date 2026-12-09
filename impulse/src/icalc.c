@@ -426,7 +426,7 @@ void BiVectorToAngleF(BIANGLEF *an,BIPOINT *eye,BIPOINT *up)
 	BiRotGtoL(&tmp,up,an);
 	v2.x= tmp.y;
 	v2.y=-tmp.x;
-	an->b=BiAngle2F(&v2);
+	an->b=(float)BiAngle2F(&v2);
 }
 
 void BiVectorToHeadPitch(BIANGLE *an,BIPOINT *eye)
@@ -474,7 +474,7 @@ void BiVectorToHeadPitchF(BIANGLEF *an,BIPOINT *eye)
 	{
 		v2.x= eye->z;
 		v2.y=-eye->x;
-		an->h=BiAngle2F(&v2);
+		an->h=(float)BiAngle2F(&v2);
 
 		if(BiAbs(eye->z)>BiAbs(eye->x))
 		{
@@ -486,7 +486,7 @@ void BiVectorToHeadPitchF(BIANGLEF *an,BIPOINT *eye)
 		}
 		v2.x=hor;
 		v2.y=eye->y;
-		an->p=BiAngle2F(&v2);
+		an->p=(float)BiAngle2F(&v2);
 		an->b=0.0F;
 	}
 }
@@ -826,7 +826,7 @@ long BiAngle2(BIPOINT2 *vec)
 			}
 		}
 	}
-	else if(ax<ay)
+	else /* ax<ay */
 	{
 		a=BiAtan(vec->x/ay);
 		if(vec->y > 0)
@@ -870,7 +870,7 @@ real BiAngle2F(BIPOINT2 *vec)
 			}
 		}
 	}
-	else if(ax<ay)
+	else /* ax<ay */
 	{
 		a=BiAtanF(vec->x/ay);
 		if(vec->y > 0)

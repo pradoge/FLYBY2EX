@@ -15,6 +15,7 @@
 #include <windowsx.h>
 
 #include "wimpulse.h"
+#include "../bistr.h"
 
 
 /* External Function in iopengl.c */
@@ -291,7 +292,7 @@ static void BiSetPixelFormat(HDC dc)
 		printf("Accelerated by the hardward.\n");
 	}
 
-PFMFOUND:
+/* PFMFOUND: was the target of the commented-out search above. */
 	if(pfm!=0)
 	{
 		if(SetPixelFormat(dc,pfm,&pfd)!=FALSE)
@@ -365,7 +366,7 @@ void BiConstrainFileName(char neo[],char org[])
 
 	if(neo!=org)
 	{
-		strcpy(neo,org);
+		BiStrCopy(neo,BI_PATH_LEN,org);
 	}
 
 	if(neo[0]=='\\' && neo[1]=='\\')

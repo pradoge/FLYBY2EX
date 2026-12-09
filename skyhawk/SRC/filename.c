@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "skyhawk.h"
+#include "../../impulse/src/bistr.h"
 
 void SkPutExt(char *fname,char *ext)
 {
@@ -24,7 +25,9 @@ void SkPutExt(char *fname,char *ext)
 		ext++;
 	}
 
-	sprintf(fname,"%s.%s",fname,ext);
+	/* (was sprintf(fname,"%s.%s",fname,ext), which reads and writes fname at once) */
+	BiStrAppend(fname,BI_PATH_LEN,".");
+	BiStrAppend(fname,BI_PATH_LEN,ext);
 }
 
 unsigned long SkFileSize(char *fname)
@@ -32,7 +35,7 @@ unsigned long SkFileSize(char *fname)
 	FILE *fp;
     unsigned long edptr;
 
-	fp=fopen(fname,"rb");
+	fp=BiFileOpen(fname,"rb");
 	if(fp==NULL)
 	{
 		return 0;
@@ -49,7 +52,7 @@ unsigned long SkFileSize(char *fname)
 int SkFileExist(char *fn)
 {
 	FILE *fp;
-	fp=fopen(fn,"rb");
+	fp=BiFileOpen(fn,"rb");
 	fclose(fp);
 
 	if(fp!=NULL)
@@ -66,7 +69,7 @@ int SkSeparatePathFile(char *pth,char *fil,char *org)
 {
 	char tmp[256],*seekPtr,*cutPtr;
 
-	strcpy(tmp,org);
+	BiStrCopy(tmp,BI_ARRAY_SIZE(tmp),org);
 	cutPtr=tmp;
 
 	/* Skip Drive Name */
@@ -85,9 +88,9 @@ int SkSeparatePathFile(char *pth,char *fil,char *org)
 	}
 
 	/* cutPtr points *tmp  or after ':' or after last '\\' */
-	strcpy(fil,cutPtr);
+	BiStrCopy(fil,BI_PATH_LEN,cutPtr);
 
 	*cutPtr = 0;
-	strcpy(pth,tmp);
+	BiStrCopy(pth,BI_PATH_LEN,tmp);
 	return SK_OK;
 }

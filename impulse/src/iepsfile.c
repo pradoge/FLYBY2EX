@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include "impulse.h"
 #include "iepsfile.h"
+#include "bistr.h"
 
 
 #define EPSRESOLUTION 32.0F
@@ -123,7 +124,7 @@ BIEPSHANDLE *BiBeginEps(char fnOrg[],long pLft,long pBtm,long pWid,long pHei,lon
 	ep=(BIEPSHANDLE *)MALLOCFUNC(sizeof(BIEPSHANDLE));
 	if(ep!=NULL)
 	{
-		fp=fopen(fn,"w");
+		fp=BiFileOpen(fn,"w");
 		if(fp!=NULL)
 		{
 			fprintf(fp,"%s\n","%!PS-Adobe-2.0 EPSF-2.0");

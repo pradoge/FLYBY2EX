@@ -11,6 +11,7 @@
 
 /* Until Smoke-Routine is implemented in AURORA.LIB */
 #include "asmoke.h"
+#include <bistr.h>
 
 
 typedef struct {
@@ -121,7 +122,7 @@ int LoadFile(void)
 	int firstWarning;
 
 	firstWarning=BI_OFF;
-	fp=fopen("flyby.inf","r");
+	fp=BiFileOpen("flyby.inf","r");
 	if(fp!=NULL)
 	{
 		nAir=0;

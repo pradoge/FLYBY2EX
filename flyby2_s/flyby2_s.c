@@ -12,6 +12,7 @@
 #include <aurora.h>
 
 #include "data.h"
+#include <bistr.h>
 
 extern int ScSvInterval(void);
 extern int ScSvMain(void);
@@ -25,6 +26,7 @@ typedef struct {
 /***************************************************************************/
 int PrintFunc(char *str);
 int LoadFile(void);
+int LoadEmbeddedFile(void);
 void FlyByMain(void);
 void FlyByShow(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye);
 void FlyByStraight(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye);
@@ -34,6 +36,7 @@ void FlyByClimb(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye);
 void FlyByEight(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye);
 void FlyBy360(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye);
 real PassedTime(void);
+void FlyByWaitFrame(void);
 void DrawScreen(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye);
 void Proceed(BIPOSATT *obj,real dist);
 void FlyByAhead(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye,real dist);
@@ -145,7 +148,7 @@ int LoadFile(void)
 	int firstWarning;
 
 	firstWarning=BI_OFF;
-	fp=fopen("c:\\windows\\flyby2_s.inf","r");
+	fp=BiFileOpen("c:\\windows\\flyby2_s.inf","r");
 	if(fp!=NULL)
 	{
 		nAir=0;
@@ -158,7 +161,7 @@ int LoadFile(void)
 				switch(cmd)
 				{
 				case 0:
-					sprintf(ful,"c:\\windows\\%s",av[1]);
+					snprintf(ful,BI_ARRAY_SIZE(ful),"c:\\windows\\%s",av[1]);
 					if(nAir>=MAX_N_AIRCRAFT)
 					{
 						if(firstWarning==BI_OFF)
@@ -179,7 +182,7 @@ int LoadFile(void)
 					}
 					break;
 				case 1:
-					sprintf(ful,"c:\\windows\\%s",av[1]);
+					snprintf(ful,BI_ARRAY_SIZE(ful),"c:\\windows\\%s",av[1]);
 					/* Important : Use ArLoad*** Instead of BiLoad*** */
 					if(ArLoadFld(&fld[0],ful)==BI_OK)
 					{
@@ -220,33 +223,34 @@ int LoadFile(void)
 
 int LoadEmbeddedFile(void)
 {
-	ArLoadFldFromString(&fld[nFld++],AIRPORT);
+	/* Airfield and lineup of the original 1997 build (flyby2_s.scr of
+	   1997-05-09): its airfield, and the 22 models it loads, in its order.
+	   The 2021 source loaded the 2021 airfield and 25 models (with the
+	   Hangar and both Tu-160 models). */
+	ArLoadFldFromString(&fld[nFld++],(char **)AIRPORT1997);
 
-	ArLoadSrfFromString(&air[nAir++],A6);
-	ArLoadSrfFromString(&air[nAir++],ANGELS);
-	ArLoadSrfFromString(&air[nAir++],AV8B);
-	ArLoadSrfFromString(&air[nAir++],EA6B);
-	ArLoadSrfFromString(&air[nAir++],F1);
-	ArLoadSrfFromString(&air[nAir++],F117A);
-	ArLoadSrfFromString(&air[nAir++],F14SPRD);
-	ArLoadSrfFromString(&air[nAir++],F14SWBK);
-	ArLoadSrfFromString(&air[nAir++],F15);
-	ArLoadSrfFromString(&air[nAir++],F16);
-	ArLoadSrfFromString(&air[nAir++],F18);
-	ArLoadSrfFromString(&air[nAir++],F86BLUE);
-	ArLoadSrfFromString(&air[nAir++],HANGER);
-	ArLoadSrfFromString(&air[nAir++],MIG21);
-	ArLoadSrfFromString(&air[nAir++],MIG23SPD);
-	ArLoadSrfFromString(&air[nAir++],MIG23WBK);
-	ArLoadSrfFromString(&air[nAir++],MRG2000);
-	ArLoadSrfFromString(&air[nAir++],SU27);
-	ArLoadSrfFromString(&air[nAir++],T2BLUE);
-	ArLoadSrfFromString(&air[nAir++],T400);
-	ArLoadSrfFromString(&air[nAir++],T4BLUE);
-	ArLoadSrfFromString(&air[nAir++],THUNDER);
-	ArLoadSrfFromString(&air[nAir++],TU160SPD);
-	ArLoadSrfFromString(&air[nAir++],TU160WBK);
-	ArLoadSrfFromString(&air[nAir++],VIGGEN);
+	ArLoadSrfFromString(&air[nAir++],(char **)ANGELS);
+	ArLoadSrfFromString(&air[nAir++],(char **)AV8B);
+	ArLoadSrfFromString(&air[nAir++],(char **)EA6B);
+	ArLoadSrfFromString(&air[nAir++],(char **)F1);
+	ArLoadSrfFromString(&air[nAir++],(char **)F117A);
+	ArLoadSrfFromString(&air[nAir++],(char **)F14SPRD);
+	ArLoadSrfFromString(&air[nAir++],(char **)F14SWBK);
+	ArLoadSrfFromString(&air[nAir++],(char **)F15);
+	ArLoadSrfFromString(&air[nAir++],(char **)F16);
+	ArLoadSrfFromString(&air[nAir++],(char **)F18);
+	ArLoadSrfFromString(&air[nAir++],(char **)F86BLUE);
+	ArLoadSrfFromString(&air[nAir++],(char **)MIG21);
+	ArLoadSrfFromString(&air[nAir++],(char **)MIG23SPD);
+	ArLoadSrfFromString(&air[nAir++],(char **)MIG23WBK);
+	ArLoadSrfFromString(&air[nAir++],(char **)MRG2000);
+	ArLoadSrfFromString(&air[nAir++],(char **)SU27);
+	ArLoadSrfFromString(&air[nAir++],(char **)T2BLUE);
+	ArLoadSrfFromString(&air[nAir++],(char **)T400);
+	ArLoadSrfFromString(&air[nAir++],(char **)T4BLUE);
+	ArLoadSrfFromString(&air[nAir++],(char **)THUNDER);
+	ArLoadSrfFromString(&air[nAir++],(char **)VIGGEN);
+	ArLoadSrfFromString(&air[nAir++],(char **)A6);
 
 	// DefSmokeType=ARS_SOLIDSMOKE;
 	// DefSmokeType=ARS_WIRESMOKE;
@@ -498,21 +502,13 @@ void FlyByTurn(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye,long ctr,long sgn)
 	ArEndAppendSmokeNode(&VaporInst);
 }
 
+/* Timing of the original 1997 build: every frame moves the flight on by a
+   fixed 0.1 s, and each frame ends with a 32 ms wait (FlyByWaitFrame), so the
+   speed is locked to the frames. The 2021 source measured real time with
+   clock() instead, which looks like slow motion next to the 1997 build. */
 real PassedTime(void)
 {
-#ifdef CLOCKS_PER_SEC
-	static long last=0;
-	long current;
-	real pass;
-
-	current=clock();
-	pass=(real)(current-last)/(real)CLOCKS_PER_SEC;
-	last=current;
-
-	return pass*TimeScale;
-#else
 	return 0.1F*TimeScale;
-#endif
 }
 
 void DrawScreen(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye)
@@ -574,7 +570,9 @@ void DrawScreen(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye)
 	{
 		BICOLOR grd,sky;
 		BiGetFieldGroundSky(&grd,&sky,&fld[0]);
-		BiDrawGroundSky(&grd,&sky);
+		/* The 1997 build does not fill the sky and the ground: black
+		   background with the blue grid. (The 2021 source called
+		   BiDrawGroundSky here.) */
 		BiOvwField(&fld[0],&BiOrgPA);
 	}
 
@@ -616,6 +614,10 @@ void DrawScreen(SHOWOBJ *show,BIPOSATT *obj,BIPOSATT *eye)
 		BiRenderClose();
 		PassedTime();
 	}
+	else
+	{
+		FlyByWaitFrame();
+	}
 }
 
 void Proceed(BIPOSATT *obj,real dist)
@@ -629,6 +631,13 @@ void Proceed(BIPOSATT *obj,real dist)
 ////////////////////////////////////////////////////////////
 
 #include <windows.h>
+
+/* The 1997 build waits 32 ms after every frame it draws (not after a frame
+   rendered to a TIFF file). */
+void FlyByWaitFrame(void)
+{
+	Sleep(32);
+}
 
 void GetSizeLimit(int *sizeLimitX,int *sizeLimitY)
 {

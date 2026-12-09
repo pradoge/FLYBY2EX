@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "impulse.h"
+#include "bistr.h"
 
 
 
@@ -30,7 +31,7 @@ int BiOpenTiff24(char fnOrg[],long wid,long hei)
 	buf=(unsigned char *)BiMalloc(wid*3*sizeof(unsigned char));
 	if(buf!=NULL)
 	{
-		fp=fopen(fn,"wb");
+		fp=BiFileOpen(fn,"wb");
 		if(fp!=NULL)
 		{
 			tWid=wid;

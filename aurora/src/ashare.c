@@ -7,6 +7,7 @@
 #include <hotas.h>
 #include <skyhawk.h>
 #include "aurora.h"
+#include <bistr.h>
 
 
 /***********************************************************************
@@ -77,7 +78,7 @@ static ARSHAREDOBJ *ArNewSharedObj(int type,char fn[])
 	if(neo!=NULL)
 	{
 		neo->refer=1;
-		strcpy(neo->fn,fn);
+		BiStrCopy(neo->fn,BI_ARRAY_SIZE(neo->fn),fn);
 		neo->type=type;
 
 		neo->next=lst;
@@ -592,7 +593,7 @@ static ARPACKED *ArNewPackedObject(char fn[],int nl)
 				neo->l[i]=&neo->buf[i*128];
 				neo->buf[i*128]=0;
 			}
-			strcpy(neo->fn,fn);
+			BiStrCopy(neo->fn,BI_ARRAY_SIZE(neo->fn),fn);
 			neo->nl=nl;
 			neo->l[nl]=NULL;
 			neo->oType=ARPCKD_NOTDECIDED;
@@ -649,6 +650,7 @@ int ArEndPackedObject(void)
 		grp=next;
 		return BI_OK;
 	}
+	return BI_ERR;
 }
 
 
@@ -675,7 +677,7 @@ int ArGetFirstLineOfPackedObj(char str[],char fn[])
 	{
 		if(strcmp(ptr->fn,fn)==0 && ptr->nl>0)
 		{
-			strcpy(str,ptr->l[0]);
+			BiStrCopy(str,128,ptr->l[0]);
 			return BI_OK;
 		}
 	}

@@ -325,8 +325,8 @@ int WcDrawBitmapFont(WCBMP *bm,int bottomLeftX,int bottomLeftY,const char str[],
 
 	const unsigned int bytePerFontLine=((fontWid+31)/32)*4;
 
-	const unsigned int bmpWid=bm->wid;
-	const unsigned int bmpHei=bm->hei;
+	const int bmpWid=(int)bm->wid;
+	const int bmpHei=(int)bm->hei;
 
 	int colIdx;
 

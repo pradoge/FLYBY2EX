@@ -30,6 +30,7 @@ bitmapdata
 #include <stddef.h>
 
 #include "impulse.h"
+#include "bistr.h"
 
 
 #define SIZEOFBMFILE 14
@@ -65,7 +66,7 @@ int BiOpenBmp24(char fnOrg[],long wid,long hei)
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"wb");
+	fp=BiFileOpen(fn,"wb");
 	buf=(unsigned char *)BiMalloc(sizeof(unsigned char)*wid*3);
 	if(fp!=NULL && buf!=NULL)
 	{

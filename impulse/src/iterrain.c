@@ -6,6 +6,7 @@
 #include "i3dg.h"
 #include "irender.h"
 #include "iutil.h"
+#include "bistr.h"
 
 static void BiTmGetBlkTrgs(BIPOINT *tri,BITER *ter,long x,long z);
 static void BiTmConstTrgNorm(BIPOINT *nom,BIPOINT *tri);
@@ -550,7 +551,7 @@ int BiLoadTer(BITER *tm,char fnOrg[])
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp==NULL)
 	{
 		goto NOFILE;

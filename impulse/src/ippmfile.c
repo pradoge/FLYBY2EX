@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "impulse.h"
+#include "bistr.h"
 
 
 
@@ -22,14 +23,14 @@ int BiOpenPpm24(char fnOrg[],long wid,long hei)
 	buf=(unsigned char *)BiMalloc(wid*3*sizeof(unsigned char));
 	if(buf!=NULL)
 	{
-		fp=fopen(fn,"wb");
+		fp=BiFileOpen(fn,"wb");
 		if(fp!=NULL)
 		{
 			tWid=wid;
 			tHei=hei;
 			fwrite("P6\n",1,3,fp);
 
-			sprintf(head,"%d %d\n",tWid,tHei);
+			snprintf(head,BI_ARRAY_SIZE(head),"%d %d\n",tWid,tHei);
 			fwrite(head,1,strlen(head),fp);
 
 			fwrite("255\n",1,4,fp);

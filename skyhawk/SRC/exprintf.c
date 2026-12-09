@@ -2,6 +2,9 @@
 #include <stdarg.h>
 #include <string.h>
 #include "skyhawk.h"
+#include "../../impulse/src/bistr.h"
+
+#define SK_PRINTF_BUF 512   /* size of the tmp buffer SkPrintf hands to SkPrintfConvert */
 
 
 static int SkFuncSw=SK_ERR;
@@ -47,13 +50,13 @@ int SkPrintf(char *fmt,...)
 		{
 			tab[nTab]=0;
 			fmt=SkPrintfConvert(tmp,fmt);
-			strcat(tab,tmp);
-			nTab=strlen(tab);
+			BiStrAppend(tab,BI_ARRAY_SIZE(tab),tmp);
+			nTab=(int)strlen(tab);
 		}
 	}
 	va_end(ap);
 	(*SkPrintFunc)(tab);
-	return strlen(tab);
+	return (int)strlen(tab);
 }
 
 enum {
@@ -101,21 +104,21 @@ static char *SkPrintfConvert(char *tmp,char *org)
 			{
 			case SZ_NORM:
 				iv=va_arg(ap,unsigned int);
-				sprintf(tmp,fmt,iv);
+				snprintf(tmp,SK_PRINTF_BUF,fmt,iv);
 				break;
 			case SZ_SHORT:
 				siv=va_arg(ap,unsigned short);
-				sprintf(tmp,fmt,siv);
+				snprintf(tmp,SK_PRINTF_BUF,fmt,siv);
 				break;
 			case SZ_LONG:
 				liv=va_arg(ap,unsigned long);
-				sprintf(tmp,fmt,liv);
+				snprintf(tmp,SK_PRINTF_BUF,fmt,liv);
 				break;
 			}
 			return &org[i+1];
 		case 's':
 			sv=va_arg(ap,char *);
-			sprintf(tmp,fmt,sv);
+			snprintf(tmp,SK_PRINTF_BUF,fmt,sv);
 			return &org[i+1];
 		case 'f':
 		case 'e':
@@ -127,11 +130,11 @@ static char *SkPrintfConvert(char *tmp,char *org)
 			case SZ_NORM:
 			case SZ_SHORT:
 				fv=(float)va_arg(ap,double); /* double ? Why isn't it float ? */
-				sprintf(tmp,fmt,fv);
+				snprintf(tmp,SK_PRINTF_BUF,fmt,fv);
 				break;
 			case SZ_LONG:
 				dv=va_arg(ap,double);
-				sprintf(tmp,fmt,dv);
+				snprintf(tmp,SK_PRINTF_BUF,fmt,dv);
 				break;
 			}
 			return &org[i+1];

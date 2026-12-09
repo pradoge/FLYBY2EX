@@ -31,6 +31,7 @@ extern void GetSizeLimit(int *sizeLimitX,int *sizeLimitY);
 #include <windowsx.h>
 #include <scrnsave.h>
 #include "iwildcat.h"
+#include "../bistr.h"
 
 
 /* for compatibility */
@@ -75,7 +76,7 @@ void SaveWaveVolume(void)
 			int i;
 			for(i=0; i<nWaveDevs; i++)
 			{
-				waveOutGetVolume((HWAVEOUT)i,&waveVolume[i]);
+				waveOutGetVolume((HWAVEOUT)(UINT_PTR)i,&waveVolume[i]);
 			}
 		}
 	}
@@ -88,7 +89,7 @@ void RestoreWaveVolume(void)
 		int i;
 		for(i=0; i<nWaveDevs; i++)
 		{
-			waveOutSetVolume((HWAVEOUT)i,waveVolume[i]);
+			waveOutSetVolume((HWAVEOUT)(UINT_PTR)i,waveVolume[i]);
 		}
 		free(waveVolume);
 	}
@@ -116,7 +117,7 @@ static void LparamToCoord(int *x,int *y,LPARAM lPara);
 
 HINSTANCE BiCInst;
 HANDLE thread=NULL;
-int threadId;
+DWORD threadId;
 
 LRESULT CALLBACK ScreenSaverProc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 {
@@ -136,9 +137,9 @@ LRESULT CALLBACK ScreenSaverProc(HWND w,UINT msg,WPARAM wPara,LPARAM lPara)
 		{
 			SaveWaveVolume();
 		}
-		strcpy(szAppName,"BI SCREEN SAVER");
+		BiStrCopy(szAppName,BI_ARRAY_SIZE(szAppName),"BI SCREEN SAVER");
 		BiOpenWindowForScreenSaver(w);
-		strcpy(szAppName,BiWindowName);
+		BiStrCopy(szAppName,BI_ARRAY_SIZE(szAppName),BiWindowName);
 		BiCInst=hMainInstance;
 		break;
 	case WM_ERASEBKGND:
@@ -548,7 +549,7 @@ void BiUpdateDevice(void)
 	{
 		if(msg.message==WM_KEYDOWN)
 		{
-			AddKeyToBuffer(msg.wParam);
+			AddKeyToBuffer((int)msg.wParam);
 		}
 		TranslateMessage(&msg);
 		DispatchMessage(&msg);
@@ -803,7 +804,7 @@ void BiDrawString2D(BIPOINTS *s,char *str,BICOLOR *c)
 		HFONT stk;
 		stk=SelectObject(dBuf.dc,GetStockObject(SYSTEM_FIXED_FONT));
 		SetTextColor(dBuf.dc,COLOR(c));
-		TextOut(dBuf.dc,(int)s->x,(int)s->y-16,(LPCSTR)str,strlen(str));
+		TextOut(dBuf.dc,(int)s->x,(int)s->y-16,(LPCSTR)str,(int)strlen(str));
 		SelectObject(dBuf.dc,stk);
 	}
 }
@@ -821,7 +822,7 @@ void BiDrawText2D(BIPOINTS *s,char *str[],int h,int v,BICOLOR *c)
 	sHei=0;
 	for(i=0; str[i]!=NULL; i++)
 	{
-		sWid=BiLarger(strlen(str[i]),(unsigned long)sWid);
+		sWid=(long)BiLarger((unsigned long)strlen(str[i]),(unsigned long)sWid);
 		sHei++;
 	}
 
@@ -1017,7 +1018,7 @@ void BiConstrainFileName(char neo[],char org[])
 
 	if(neo!=org)
 	{
-		strcpy(neo,org);
+		BiStrCopy(neo,BI_PATH_LEN,org);
 	}
 
 	if(neo[0]=='\\' && neo[1]=='\\')

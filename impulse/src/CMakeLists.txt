@@ -1,6 +1,7 @@
 
+# win32dib/idummywin.c is left out: it defines the same window functions as
+# win32dib/iwinapi.c again (as stubs), so the linker had two copies of each.
 set(WINDIBSRCS
-win32dib/idummywin.c
 win32dib/iwccolor.c
 win32dib/iwcpolyg.c
 win32dib/iwildcat.c

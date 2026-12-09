@@ -8,6 +8,7 @@
 #include "irender.h"
 #include "ivrmfile.h"
 #include "iutil.h"
+#include "bistr.h"
 
 
 
@@ -63,7 +64,7 @@ static int BiSrfInsAxs(int ac,char *av[]);
 
 	BiConstrainFileName(fn,fnOrg);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp==NULL)
 	{
 		return BI_ERR;
@@ -178,7 +179,6 @@ static void BiLoadSrfSetFaceNorm(BIPOINT *nom,int nVt,int *vt,BISRFVERTEX *v)
 {
 	int i;
 	BIPOINT *tmp;
-	long prm,stk;
 
 	tmp=(BIPOINT *)malloc(sizeof(BIPOINT)*nVt); //tmp=(BIPOINT *)BiTempPushMalloc(&prm,&stk,nVt,sizeof(BIPOINT));
 	for(i=0; i<nVt; i++)
@@ -195,7 +195,6 @@ static void BiLoadSrfSetVertexNorm(BIPOINT *nom,BISRF *mdl,int vtId)
 	int i,j,n;
 	BISRFPOLYGON *plg;
 	BIVECTOR pNom,*lst;
-	long prm,stk;
 
 	*nom=BiOrgP;
 	n=0;
@@ -252,7 +251,6 @@ static void BiLoadSrfConstrainTwist(BISRF *mdl)
 static void BiLoadSrfMakeRightTwist(BISRFPOLYGON *plg,BISRFVERTEX *v)
 {
 	int i,sw1,sw2,vtId;
-	long prm,stk;
 	BIPOINT *tmp;
 
 	if(plg->backFaceRemove==BI_OFF)
@@ -334,7 +332,7 @@ static int BiLoadSrfMainLoop(BISRF *mdl)
 	fac=NULL;
 	while(BiGetStringFuncEx(str,255)!=NULL)
 	{
-		strcpy(tmp,str);
+		BiStrCopy(tmp,BI_ARRAY_SIZE(tmp),str);
 
 		BiArguments(&ac,av,127,tmp);
 		if(ac==0 || str[0]=='#')
@@ -537,7 +535,7 @@ static int BiSrfInsPlg(BIFACELIST *(*fac))
 	vtx=NULL;
 	while(BiGetStringFuncEx(str,255)!=NULL)
 	{
-		strcpy(tmp,str);
+		BiStrCopy(tmp,BI_ARRAY_SIZE(tmp),str);
 
 		BiArguments(&ac,av,127,tmp);
 		if(ac==0 || str[0]=='#')

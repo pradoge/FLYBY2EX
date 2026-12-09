@@ -2,6 +2,7 @@
 #define DATA_H_IS_INCLUDED
 
 extern const char * const AIRPORT[];
+extern const char * const AIRPORT1997[];
 extern const char * const A6[];
 extern const char * const ANGELS[];
 extern const char * const AV8B[];

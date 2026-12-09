@@ -13,6 +13,7 @@
 #include <impulse.h>
 #include "hotas.h"
 #include "resource.h"
+#include <bistr.h>
 
 
 extern HWND BiWnd;
@@ -23,7 +24,7 @@ extern HWND BiWnd;
 static void HtBarToZero(char *str)
 {
 	int i,ln;
-	ln=strlen(str);
+	ln=(int)strlen(str);
 	for(i=0; i<ln; i++)
 	{
 		if(str[i]=='|')
@@ -60,7 +61,7 @@ static void HtUncapitalize(char *str)
 	ext=(ext[0]=='*' ? ext+1 : ext);
 	ext=(ext[0]=='.' ? ext+1 : ext);
 
-	sprintf(burger,"(*.%s)|*.%s||",ext,ext);
+	snprintf(burger,BI_ARRAY_SIZE(burger),"(*.%s)|*.%s||",ext,ext);
 	HtBarToZero(burger);
 
 	para.lStructSize=sizeof(OPENFILENAME);
@@ -71,12 +72,12 @@ static void HtUncapitalize(char *str)
 	para.nFilterIndex=0;
 	if(df!=NULL)
 	{
-		strcpy(coffee,df);
+		BiStrCopy(coffee,BI_ARRAY_SIZE(coffee),df);
 	}
 	else
 	{
-		strcpy(coffee,"*.");
-		strcat(coffee,ext);
+		BiStrCopy(coffee,BI_ARRAY_SIZE(coffee),"*.");
+		BiStrAppend(coffee,BI_ARRAY_SIZE(coffee),ext);
 	}
 	para.lpstrFile=coffee;
 	para.nMaxFile=sizeof(coffee);
@@ -92,7 +93,7 @@ static void HtUncapitalize(char *str)
 
 	if(result!=0)
 	{
-		strcpy(fn,coffee);
+		BiStrCopy(fn,BI_PATH_LEN,coffee);
 		HtUncapitalize(fn);
 		return HT_YES;
 	}
@@ -116,7 +117,7 @@ static void HtUncapitalize(char *str)
 	ext=(ext[0]=='*' ? ext+1 : ext);
 	ext=(ext[0]=='.' ? ext+1 : ext);
 
-	sprintf(burger,"(*.%s)|*.%s||",ext,ext);
+	snprintf(burger,BI_ARRAY_SIZE(burger),"(*.%s)|*.%s||",ext,ext);
 	HtBarToZero(burger);
 
 	para.lStructSize=sizeof(OPENFILENAME);
@@ -127,12 +128,12 @@ static void HtUncapitalize(char *str)
 	para.nFilterIndex=0;
 	if(df!=NULL)
 	{
-		strcpy(coffee,df);
+		BiStrCopy(coffee,BI_ARRAY_SIZE(coffee),df);
 	}
 	else
 	{
-		strcpy(coffee,"*.");
-		strcat(coffee,ext);
+		BiStrCopy(coffee,BI_ARRAY_SIZE(coffee),"*.");
+		BiStrAppend(coffee,BI_ARRAY_SIZE(coffee),ext);
 	}
 	para.lpstrFile=coffee;
 	para.nMaxFile=sizeof(coffee);
@@ -148,7 +149,7 @@ static void HtUncapitalize(char *str)
 
 	if(result!=0)
 	{
-		strcpy(fn,coffee);
+		BiStrCopy(fn,BI_PATH_LEN,coffee);
 		HtUncapitalize(fn);
 		return HT_YES;
 	}

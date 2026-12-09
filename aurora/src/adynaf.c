@@ -16,6 +16,7 @@ extern void BiSetStringList(char *(*lst));
 extern char *BiGetStringFunc(char *str,int x);
 
 #include "aurora.h"
+#include <bistr.h>
 
 
 
@@ -136,7 +137,7 @@ int ArExecLoadDnm(ARDNM *neo,char fnOrg[])
 
 	SkSeparatePathFile(pth,fil,fn);
 
-	fp=fopen(fn,"r");
+	fp=BiFileOpen(fn,"r");
 	if(fp!=NULL)
 	{
 		ArBeginPackedObject();
@@ -284,7 +285,7 @@ static ARF_DYNAOBJECT *ArNewCmObject(int type,char *tag)
 		neo->rel=ARM_DEPENDENT;
 		neo->par=NULL;
 		neo->next=NULL;
-		strcpy(neo->tag,tag);
+		BiStrCopy(neo->tag,BI_ARRAY_SIZE(neo->tag),tag);
 		neo->type=type;
 		neo->nCh=0;
 		neo->ch=NULL;
@@ -323,7 +324,7 @@ static int ArDmCommonOperation(ARF_DYNAOBJECT *neo,int cmd,int ac,char *av[])
 		return BI_OK;
 	case 3: /* CLD */
 		nCh=neo->nCh;
-		strcpy(neo->ch[nCh].tag,av[1]);
+		BiStrCopy(neo->ch[nCh].tag,BI_ARRAY_SIZE(neo->ch[nCh].tag),av[1]);
 		neo->nCh++;
 		return BI_OK;
 	case 4: /* COL */
@@ -402,7 +403,7 @@ static ARF_DYNAOBJECT *ArLoadDnmSrf(char *tag,char pth[])
 				case 10: /* FIL */
 					if(ArLoadSrfFromPack(&neo->uni.srf,av[1])!=BI_OK)
 					{
-						sprintf(ful,"%s%s",pth,av[1]);
+						snprintf(ful,BI_ARRAY_SIZE(ful),"%s%s",pth,av[1]);
 						if(ArLoadSrf(&neo->uni.srf,ful)!=BI_OK)
 						{
 							MBOX("ArLoadDnmSrf(2)");

@@ -34,7 +34,7 @@ static void HtOnCreateLInput(HWND dlg)
 {
 }
 
-BOOL CALLBACK HtLInputProc(HWND dlg,UINT msg,WPARAM wPara,LPARAM lPara)
+INT_PTR CALLBACK HtLInputProc(HWND dlg,UINT msg,WPARAM wPara,LPARAM lPara)
 {
 	switch(msg)
 	{
@@ -62,6 +62,7 @@ BOOL CALLBACK HtLInputProc(HWND dlg,UINT msg,WPARAM wPara,LPARAM lPara)
 	default:
 		return FALSE;
 	}
+	return FALSE;
 }
 
 static int HtExecLineInput(char *str,char *msg,char *def)
@@ -72,7 +73,7 @@ static int HtExecLineInput(char *str,char *msg,char *def)
 	coffee=str;
 	tea=(msg!=NULL ? msg : "");
 	coke=(def!=NULL ? def : "");
-	DialogBox(module,"HT_LINEINPUT",BiWnd,(DLGPROC)HtLInputProc);
+	DialogBox(module,"HT_LINEINPUT",BiWnd,HtLInputProc);
 	return burger;
 }
 

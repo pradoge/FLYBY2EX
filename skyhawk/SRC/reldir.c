@@ -2,12 +2,13 @@
 #include <string.h>
 
 #include "skyhawk.h"
+#include "../../impulse/src/bistr.h"
 
 /***********************************************************************/
 static void SkAppendSlash(char *dir);
 static void SkAnalyze(char *dst,char *str,char *dir);
 static void SkRemoveSamePart(char **str,char **dir);
-static void SkMoveUpward(char *dst,char *dir);
+static void SkMoveUpward(char *dst,size_t size,char *dir);
 static void SkAntiMacintosh(char rel[]);
 
 #define SkIsSprtr(a) ((a)=='/' || (a)=='\\' || (a)==':')
@@ -16,8 +17,8 @@ int SkRelativePath(char *dst,char *src,char *org)
 {
 	char str[256],dir[256];
 
-	strcpy(str,src);
-	strcpy(dir,org);
+	BiStrCopy(str,BI_ARRAY_SIZE(str),src);
+	BiStrCopy(dir,BI_ARRAY_SIZE(dir),org);
 	SkAppendSlash(dir);
 	SkAnalyze(dst,str,dir);
 	SkAntiMacintosh(dst);
@@ -40,7 +41,7 @@ static void SkAntiMacintosh(char rel[])
 static void SkAppendSlash(char *dir)
 {
 	int ln;
-	ln=strlen(dir);
+	ln=(int)strlen(dir);
 	if(!SkIsSprtr(dir[ln-1]))
 	{
 		dir[ln  ]='/';
@@ -52,8 +53,8 @@ static void SkAnalyze(char *dst,char *str,char *dir)
 {
 	char relPath[256];
 	SkRemoveSamePart(&str,&dir);
-	SkMoveUpward(relPath,dir);
-	sprintf(dst,"%s%s",relPath,str);
+	SkMoveUpward(relPath,BI_ARRAY_SIZE(relPath),dir);
+	snprintf(dst,BI_PATH_LEN,"%s%s",relPath,str);
 }
 
 static void SkRemoveSamePart(char **str,char **dir)
@@ -87,15 +88,14 @@ static void SkRemoveSamePart(char **str,char **dir)
 	*dir=b;
 }
 
-static void SkMoveUpward(char *dst,char *dir)
+static void SkMoveUpward(char *dst,size_t size,char *dir)
 {
 	dst[0]=0;
 	while(*dir!=0)
 	{
 		if(SkIsSprtr(*dir))
 		{
-			strcpy(dst,"../");
-			dst+=3;
+			BiStrAppend(dst,size,"../");
 		}
 		dir++;
 	}
